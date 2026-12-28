@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { getAllProblems, getPhases, getPlatforms } from "@/lib/dsa-data";
+import { DSAWorkspace } from "@/components/dsa/dsa-workspace";
+
+export default function DSAPage() {
+  const problems = getAllProblems();
+  const phases = getPhases();
+  const platforms = getPlatforms();
+
+  return (
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+        <div>
+          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+            Module 01 · DSA Problem Bank
+          </span>
+          <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black">
+            DSA Master Sheet
+          </h1>
+          <p className="mt-2 max-w-2xl text-[14.5px] text-neutral-500">
+            All 502 problems preserved verbatim from{" "}
+            <span className="font-mono text-neutral-800">DSA_Master_Sheet.xlsx</span>{" "}
+            across 9 dependency-ordered phases with the 5-level star difficulty scale.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link
+            href="/dsa/phases"
+            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-2 text-[13px] font-medium text-black hover:border-black transition-colors"
+          >
+            Phase Breakdown
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      <DSAWorkspace problems={problems} phases={phases} platforms={platforms} />
+    </div>
+  );
+}
