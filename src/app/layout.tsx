@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/components/providers/auth-provider";
+import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
+import { IntroLoader } from "@/components/layout/intro-loader";
+import { ScrollProgressBar } from "@/components/ui/motion-primitives";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import "./globals.css";
@@ -33,16 +36,20 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen flex flex-col bg-white text-black antialiased selection:bg-black selection:text-white">
         <AuthProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <Toaster
-            position="bottom-right"
-            toastOptions={{
-              className:
-                "!rounded-xl !border !border-neutral-200 !bg-white !text-black !shadow-lg !text-[13px]",
-            }}
-          />
+          <SmoothScrollProvider>
+            <IntroLoader />
+            <ScrollProgressBar />
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <Toaster
+              position="bottom-right"
+              toastOptions={{
+                className:
+                  "!rounded-xl !border !border-neutral-200 !bg-white !text-black !shadow-lg !text-[13px]",
+              }}
+            />
+          </SmoothScrollProvider>
         </AuthProvider>
       </body>
     </html>

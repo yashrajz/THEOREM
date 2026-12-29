@@ -12,14 +12,18 @@ import {
 } from "lucide-react";
 import { parseDsaExcelFile, type ParsedWorkbookResult } from "@/lib/excel-parser";
 import type { DifficultyLevel, ImportReviewRecord } from "@/lib/types";
-import { cn, detectPlatform } from "@/lib/utils";
+import { cn, detectPlatform, slugify } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
+import { useAuth } from "@/components/providers/auth-provider";
 
 export function ExcelImportManager() {
+  const { user, role } = useAuth();
   const [result, setResult] = useState<ParsedWorkbookResult | null>(null);
   const [records, setRecords] = useState<ImportReviewRecord[]>([]);
   const [filterMode, setFilterMode] = useState<"all" | "missing_links" | "duplicates" | "invalid">("all");
   const [ignoreLegacyStatus, setIgnoreLegacyStatus] = useState(true);
   const [parsing, setParsing] = useState(false);
+  const [committing, setCommitting] = useState(false);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -80,11 +84,66 @@ export function ExcelImportManager() {
     });
   }, [records, filterMode]);
 
-  const handleCommit = () => {
-    const selectedCount = records.filter((r) => r.selected).length;
-    toast.success(
-      `Ready to commit ${selectedCount} records (transactional Supabase RPC requires live credentials in .env.local).`
-    );
+  const handleCommit = async () => {
+    const selected = records.filter((r) => r.selected);
+    if (!result || selected.length === 0) {
+      toast.error("No records selected for import.");
+      return;
+    }
+    if (!user || role !== "admin") {
+      toast.error("Sign in with an administrator account to commit imports to Supabase.");
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+
+    setCommitting(true);
+    try {
+      const { data: batch, error: batchError } = await supabase
+        .from("import_batches")
+        .insert({
+          file_name: result.fileName,
+          uploaded_by: user.id,
+          total_detected: result.summary.totalDetected,
+          valid_count: result.summary.validCount,
+          missing_links_count: records.filter((r) => !r.url).length,
+          duplicate_count: result.summary.duplicateRecords,
+          error_count: records.filter((r) => !r.isValid).length,
+          imported_count: selected.length,
+          status: "committed",
+        })
+        .select("id")
+        .single();
+
+      if (batchError) throw batchError;
+
+      const payload = selected.map((r) => ({
+        sr_no: r.sr_no,
+        slug: `${slugify(r.name)}-${r.sr_no}`,
+        title: r.name,
+        external_url: r.url,
+        platform: r.platform || null,
+        difficulty: r.difficulty,
+        has_missing_link: !r.url,
+        is_published: true,
+        source_status: ignoreLegacyStatus ? r.source_status : r.source_status,
+        source_notes: r.source_notes,
+        source_revisit: r.source_revisit,
+        import_batch_id: batch?.id || null,
+      }));
+
+      const { error: upsertErr } = await supabase
+        .from("problems")
+        .upsert(payload, { onConflict: "slug" });
+
+      if (upsertErr) throw upsertErr;
+
+      toast.success(`Imported ${selected.length} records into Supabase successfully.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Import commit failed");
+    } finally {
+      setCommitting(false);
+    }
   };
 
   return (
@@ -172,10 +231,11 @@ export function ExcelImportManager() {
               </label>
               <button
                 onClick={handleCommit}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2 text-[12.5px] font-medium text-white hover:bg-neutral-800 cursor-pointer"
+                disabled={committing}
+                className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2 text-[12.5px] font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Stage {records.filter((r) => r.selected).length} Records
+                {committing ? "Committing..." : `Commit ${records.filter((r) => r.selected).length} Records`}
               </button>
             </div>
           </div>

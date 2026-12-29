@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
 import {
   Search,
   ExternalLink,
@@ -54,7 +56,89 @@ export function DSAWorkspace({
   // Authenticated progress & notes state (empty by default — strictly isolated per authenticated user)
   const [progressMap, setProgressMap] = useState<Record<string, UserProblemProgress>>({});
   const [notesMap, setNotesMap] = useState<Record<string, UserProblemNote>>({});
+  const [problemIdMap, setProblemIdMap] = useState<Record<string, string>>({});
   const [activeNoteProblem, setActiveNoteProblem] = useState<DSAProblem | null>(null);
+
+  // Hydrate authenticated user's private progress, bookmarks & notes from Supabase
+  useEffect(() => {
+    if (!user) {
+      setProgressMap({});
+      setNotesMap({});
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+
+    let cancelled = false;
+    async function loadUserData() {
+      const sb = createClient();
+      if (!sb || !user) return;
+      const [{ data: dbProblems }, { data: progressRows }, { data: bookmarkRows }, { data: noteRows }] =
+        await Promise.all([
+          sb.from("problems").select("id, slug"),
+          sb.from("user_progress").select("problem_id, is_solved, solved_at, revisit_status").eq("user_id", user.id),
+          sb.from("bookmarks").select("entity_id").eq("user_id", user.id).eq("entity_type", "problem"),
+          sb.from("user_notes").select("problem_id, approach, logic, time_complexity, space_complexity, mistakes, observations, content, updated_at").eq("user_id", user.id),
+        ]);
+
+      if (cancelled) return;
+
+      const slugToId: Record<string, string> = {};
+      const idToSlug: Record<string, string> = {};
+      for (const row of dbProblems || []) {
+        slugToId[row.slug] = row.id;
+        idToSlug[row.id] = row.slug;
+      }
+      setProblemIdMap(slugToId);
+
+      const nextProgress: Record<string, UserProblemProgress> = {};
+      for (const row of progressRows || []) {
+        const slug = idToSlug[row.problem_id];
+        if (!slug) continue;
+        nextProgress[slug] = {
+          problem_slug: slug,
+          is_solved: Boolean(row.is_solved),
+          solved_at: row.solved_at || null,
+          revisit_status: (row.revisit_status || "none") as UserProblemProgress["revisit_status"],
+          is_bookmarked: false,
+        };
+      }
+      for (const bm of bookmarkRows || []) {
+        const slug = bm.entity_id;
+        nextProgress[slug] = {
+          problem_slug: slug,
+          is_solved: nextProgress[slug]?.is_solved || false,
+          solved_at: nextProgress[slug]?.solved_at || null,
+          revisit_status: nextProgress[slug]?.revisit_status || "none",
+          is_bookmarked: true,
+        };
+      }
+      setProgressMap(nextProgress);
+
+      const nextNotes: Record<string, UserProblemNote> = {};
+      for (const n of noteRows || []) {
+        const slug = idToSlug[n.problem_id];
+        if (!slug) continue;
+        nextNotes[slug] = {
+          problem_slug: slug,
+          approach: n.approach || "",
+          logic: n.logic || "",
+          time_complexity: n.time_complexity || "",
+          space_complexity: n.space_complexity || "",
+          mistakes: n.mistakes || "",
+          observations: n.observations || "",
+          content: n.content || "",
+          updated_at: n.updated_at,
+        };
+      }
+      setNotesMap(nextNotes);
+    }
+
+    loadUserData();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const availableTopics = useMemo(() => {
     const filtered =
@@ -148,67 +232,164 @@ export function DSAWorkspace({
     );
   };
 
-  const toggleSolved = (problem: DSAProblem) => {
-    if (!isAuthenticated) {
+  const toggleSolved = async (problem: DSAProblem) => {
+    if (!isAuthenticated || !user) {
       requireAuthPrompt();
       return;
     }
-    setProgressMap((prev) => {
-      const current = prev[problem.slug];
-      const nextSolved = !current?.is_solved;
-      toast.success(
-        nextSolved ? `Marked "${problem.name}" as solved` : `Marked "${problem.name}" as unsolved`
-      );
-      return {
-        ...prev,
-        [problem.slug]: {
-          problem_slug: problem.slug,
+    const previous = progressMap[problem.slug];
+    const nextSolved = !previous?.is_solved;
+    const solvedAt = nextSolved ? new Date().toISOString() : null;
+
+    setProgressMap((prev) => ({
+      ...prev,
+      [problem.slug]: {
+        problem_slug: problem.slug,
+        is_solved: nextSolved,
+        solved_at: solvedAt,
+        revisit_status: previous?.revisit_status || "none",
+        is_bookmarked: previous?.is_bookmarked || false,
+      },
+    }));
+
+    const supabase = createClient();
+    const problemId = problemIdMap[problem.slug];
+    if (supabase && problemId) {
+      const { error } = await supabase.from("user_progress").upsert(
+        {
+          user_id: user.id,
+          problem_id: problemId,
           is_solved: nextSolved,
-          solved_at: nextSolved ? new Date().toISOString() : null,
-          revisit_status: current?.revisit_status || "none",
-          is_bookmarked: current?.is_bookmarked || false,
+          solved_at: solvedAt,
+          revisit_status: previous?.revisit_status || "none",
+          updated_at: new Date().toISOString(),
         },
-      };
-    });
+        { onConflict: "user_id,problem_id" }
+      );
+      if (error) {
+        setProgressMap((prev) => ({
+          ...prev,
+          [problem.slug]: previous || {
+            problem_slug: problem.slug,
+            is_solved: false,
+            solved_at: null,
+            revisit_status: "none",
+            is_bookmarked: false,
+          },
+        }));
+        toast.error(`Failed to save progress: ${error.message}`);
+        return;
+      }
+    } else if (!problemId) {
+      toast.info("Run supabase/seed_dsa.sql in Supabase SQL Editor to persist solved status.");
+      return;
+    }
+
+    toast.success(
+      nextSolved ? `Marked "${problem.name}" as solved` : `Marked "${problem.name}" as unsolved`
+    );
   };
 
-  const toggleBookmark = (problem: DSAProblem) => {
-    if (!isAuthenticated) {
+  const toggleBookmark = async (problem: DSAProblem) => {
+    if (!isAuthenticated || !user) {
       requireAuthPrompt();
       return;
     }
-    setProgressMap((prev) => {
-      const current = prev[problem.slug];
-      const nextBookmarked = !current?.is_bookmarked;
-      return {
-        ...prev,
-        [problem.slug]: {
-          problem_slug: problem.slug,
-          is_solved: current?.is_solved || false,
-          solved_at: current?.solved_at || null,
-          revisit_status: current?.revisit_status || "none",
-          is_bookmarked: nextBookmarked,
-        },
-      };
-    });
+    const previous = progressMap[problem.slug];
+    const nextBookmarked = !previous?.is_bookmarked;
+
+    setProgressMap((prev) => ({
+      ...prev,
+      [problem.slug]: {
+        problem_slug: problem.slug,
+        is_solved: previous?.is_solved || false,
+        solved_at: previous?.solved_at || null,
+        revisit_status: previous?.revisit_status || "none",
+        is_bookmarked: nextBookmarked,
+      },
+    }));
+
+    const supabase = createClient();
+    if (!supabase) return;
+    if (nextBookmarked) {
+      const { error } = await supabase.from("bookmarks").insert({
+        user_id: user.id,
+        entity_type: "problem",
+        entity_id: problem.slug,
+      });
+      if (error && error.code !== "23505") {
+        toast.error(`Bookmark failed: ${error.message}`);
+      }
+    } else {
+      await supabase
+        .from("bookmarks")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("entity_type", "problem")
+        .eq("entity_id", problem.slug);
+    }
   };
 
   const handleSaveNote = async (
     slug: string,
     payload: Omit<UserProblemNote, "problem_slug" | "updated_at">
   ) => {
+    if (!user) return;
+    const now = new Date().toISOString();
+    const supabase = createClient();
+    const problemId = problemIdMap[slug];
+
+    if (supabase && problemId) {
+      const { error } = await supabase.from("user_notes").upsert(
+        {
+          user_id: user.id,
+          problem_id: problemId,
+          approach: payload.approach || "",
+          logic: payload.logic || "",
+          time_complexity: payload.time_complexity || "",
+          space_complexity: payload.space_complexity || "",
+          mistakes: payload.mistakes || "",
+          observations: payload.observations || "",
+          content: payload.content || "",
+          updated_at: now,
+        },
+        { onConflict: "user_id,problem_id" }
+      );
+      if (error) {
+        toast.error(`Failed to save note: ${error.message}`);
+        return;
+      }
+    } else if (!problemId) {
+      toast.info("Run supabase/seed_dsa.sql in Supabase SQL Editor to persist notes.");
+      return;
+    }
+
     setNotesMap((prev) => ({
       ...prev,
       [slug]: {
         problem_slug: slug,
         ...payload,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       },
     }));
-    toast.success("Private note saved");
+    toast.success("Private note saved to database");
   };
 
   const handleDeleteNote = async (slug: string) => {
+    if (!user) return;
+    const supabase = createClient();
+    const problemId = problemIdMap[slug];
+    if (supabase && problemId) {
+      const { error } = await supabase
+        .from("user_notes")
+        .delete()
+        .eq("user_id", user.id)
+        .eq("problem_id", problemId);
+      if (error) {
+        toast.error(`Failed to delete note: ${error.message}`);
+        return;
+      }
+    }
     setNotesMap((prev) => {
       const next = { ...prev };
       delete next[slug];
@@ -518,19 +699,22 @@ export function DSAWorkspace({
                       )}
                     >
                       <td className="py-3.5 pl-5 pr-3">
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.82 }}
+                          whileHover={{ scale: 1.08 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 24 }}
                           onClick={() => toggleSolved(p)}
                           aria-label={isSolved ? `Mark ${p.name} unsolved` : `Mark ${p.name} solved`}
                           className={cn(
-                            "inline-flex h-5 w-5 items-center justify-center rounded-md border transition-all cursor-pointer",
+                            "inline-flex h-5 w-5 items-center justify-center rounded-md border transition-colors cursor-pointer",
                             isSolved
                               ? "border-black bg-black text-white"
                               : "border-neutral-300 bg-white text-transparent hover:border-black"
                           )}
                         >
                           <Check className="h-3 w-3 stroke-[3]" />
-                        </button>
+                        </motion.button>
                       </td>
                       <td className="py-3.5 px-3 text-[12px] font-mono text-neutral-400 tabular-nums">
                         {p.sr_no}
@@ -577,8 +761,9 @@ export function DSAWorkspace({
                       </td>
                       <td className="py-3.5 pl-3 pr-5">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
+                          <motion.button
                             type="button"
+                            whileTap={{ scale: 0.84 }}
                             onClick={() => toggleBookmark(p)}
                             aria-label="Bookmark problem"
                             className={cn(
@@ -589,7 +774,7 @@ export function DSAWorkspace({
                             )}
                           >
                             <Bookmark className="h-3.5 w-3.5" />
-                          </button>
+                          </motion.button>
                           <button
                             type="button"
                             onClick={() => setActiveNoteProblem(p)}
