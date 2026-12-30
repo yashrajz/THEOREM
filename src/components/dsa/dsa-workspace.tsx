@@ -73,13 +73,22 @@ export function DSAWorkspace({
     async function loadUserData() {
       const sb = createClient();
       if (!sb || !user) return;
-      const [{ data: dbProblems }, { data: progressRows }, { data: bookmarkRows }, { data: noteRows }] =
-        await Promise.all([
-          sb.from("problems").select("id, slug"),
-          sb.from("user_progress").select("problem_id, is_solved, solved_at, revisit_status").eq("user_id", user.id),
-          sb.from("bookmarks").select("entity_id").eq("user_id", user.id).eq("entity_type", "problem"),
-          sb.from("user_notes").select("problem_id, approach, logic, time_complexity, space_complexity, mistakes, observations, content, updated_at").eq("user_id", user.id),
-        ]);
+      const [
+        { data: dbProblems, error: probErr },
+        { data: progressRows },
+        { data: bookmarkRows },
+        { data: noteRows },
+      ] = await Promise.all([
+        sb.from("problems").select("id, slug"),
+        sb.from("user_progress").select("problem_id, is_solved, solved_at, revisit_status").eq("user_id", user.id),
+        sb.from("bookmarks").select("entity_id").eq("user_id", user.id).eq("entity_type", "problem"),
+        sb.from("user_notes").select("problem_id, approach, logic, time_complexity, space_complexity, mistakes, observations, content, updated_at").eq("user_id", user.id),
+      ]);
+
+      if (probErr) {
+        console.error("Failed to load problems from Supabase:", probErr);
+        toast.error(`Database error: ${probErr.message}`);
+      }
 
       if (cancelled) return;
 
@@ -253,7 +262,23 @@ export function DSAWorkspace({
     }));
 
     const supabase = createClient();
-    const problemId = problemIdMap[problem.slug];
+    let problemId = problemIdMap[problem.slug];
+    if (supabase && !problemId) {
+      const { data: lookup, error: lookupErr } = await supabase
+        .from("problems")
+        .select("id")
+        .eq("slug", problem.slug)
+        .maybeSingle();
+      if (lookupErr) {
+        toast.error(`Database error: ${lookupErr.message} (run 002_grant_permissions.sql in Supabase)`);
+        return;
+      }
+      if (lookup?.id) {
+        problemId = lookup.id;
+        setProblemIdMap((prev) => ({ ...prev, [problem.slug]: lookup.id }));
+      }
+    }
+
     if (supabase && problemId) {
       const { error } = await supabase.from("user_progress").upsert(
         {
@@ -421,9 +446,9 @@ export function DSAWorkspace({
 
   return (
     <div className="space-y-6">
-      {/* Summary Header Strip */}
+      {/* Student-focused Summary Header Strip (no internal link/audit leaks) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-black/[0.08] bg-white p-5">
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-5">
           <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-500">
             Total Problems
           </div>
@@ -431,45 +456,45 @@ export function DSAWorkspace({
             {problems.length}
           </div>
           <div className="mt-0.5 text-[12px] text-neutral-500">
-            9 ordered course phases
+            {phases.length} ordered phases
           </div>
         </div>
-        <div className="rounded-2xl border border-black/[0.08] bg-white p-5">
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-5">
           <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-500">
-            Solved (Personal)
+            Solved
           </div>
           <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
             {isAuthenticated ? solvedCount : "—"}
           </div>
           <div className="mt-0.5 text-[12px] text-neutral-500">
-            {isAuthenticated
-              ? `${Math.round((solvedCount / problems.length) * 100)}% complete`
-              : "Sign in to track"}
+            {isAuthenticated ? "Personal progress" : "Sign in to track"}
           </div>
         </div>
-        <div className="rounded-2xl border border-black/[0.08] bg-white p-5">
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-5">
           <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-500">
-            Verified Links
+            Remaining
           </div>
           <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
-            {problems.filter((p) => p.url).length}
+            {isAuthenticated ? Math.max(0, problems.length - solvedCount) : problems.length}
           </div>
           <div className="mt-0.5 text-[12px] text-neutral-500">
-            Direct external targets
+            Ready to practice
           </div>
         </div>
-        <div className="rounded-2xl border border-black/[0.08] bg-neutral-950 text-white p-5">
-          <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-400">
-            Flagged Missing Links
+        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-neutral-950 dark:bg-white text-white dark:text-black p-5">
+          <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-400 dark:text-neutral-500">
+            Completion
           </div>
           <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
-            {problems.filter((p) => !p.url).length}
+            {isAuthenticated
+              ? `${Math.round((solvedCount / Math.max(1, problems.length)) * 100)}%`
+              : "0%"}
           </div>
           <Link
-            href="/admin/import"
-            className="mt-0.5 inline-block text-[12px] text-neutral-400 hover:text-white underline underline-offset-2"
+            href="/dashboard"
+            className="mt-0.5 inline-block text-[12px] text-neutral-400 dark:text-neutral-600 hover:text-white dark:hover:text-black underline underline-offset-2"
           >
-            Review in Admin
+            View Dashboard
           </Link>
         </div>
       </div>
@@ -486,8 +511,8 @@ export function DSAWorkspace({
           className={cn(
             "shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer",
             phaseFilter === "all"
-              ? "bg-black text-white"
-              : "border border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black"
+              ? "bg-black dark:bg-white text-white dark:text-black"
+              : "border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0c0c0c] text-neutral-600 dark:text-neutral-300 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white"
           )}
         >
           All Phases ({problems.length})
@@ -504,8 +529,8 @@ export function DSAWorkspace({
             className={cn(
               "shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer",
               phaseFilter === String(ph.order)
-                ? "bg-black text-white"
-                : "border border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black"
+                ? "bg-black dark:bg-white text-white dark:text-black"
+                : "border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0c0c0c] text-neutral-600 dark:text-neutral-300 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white"
             )}
           >
             P{ph.order}: {ph.shortName.split("&")[0].trim()} ({ph.count})
@@ -514,7 +539,7 @@ export function DSAWorkspace({
       </div>
 
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-black/[0.08] bg-neutral-50/60 p-4 space-y-3">
+      <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-neutral-50/60 dark:bg-[#0c0c0c] p-4 space-y-3">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
@@ -525,7 +550,7 @@ export function DSAWorkspace({
                 setPage(1);
               }}
               placeholder="Search problem name, topic, or subtopic..."
-              className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-[13.5px] text-black placeholder:text-neutral-400 focus:border-black focus:outline-none"
+              className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] pl-10 pr-4 py-2.5 text-[13.5px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
             />
           </div>
           <select
@@ -535,7 +560,7 @@ export function DSAWorkspace({
               setSubtopicFilter("all");
               setPage(1);
             }}
-            className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-[13px] text-black focus:border-black focus:outline-none"
+            className="rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
             aria-label="Filter by topic"
           >
             <option value="all">All Topics ({availableTopics.length})</option>
@@ -552,7 +577,7 @@ export function DSAWorkspace({
                 setSubtopicFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-[13px] text-black focus:border-black focus:outline-none"
+              className="rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
               aria-label="Filter by subtopic"
             >
               <option value="all">All Subtopics</option>
@@ -572,7 +597,7 @@ export function DSAWorkspace({
               setDifficultyFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[12.5px] text-black focus:border-black focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
             aria-label="Filter by difficulty"
           >
             <option value="all">All Difficulty (1–5)</option>
@@ -589,7 +614,7 @@ export function DSAWorkspace({
               setPlatformFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[12.5px] text-black focus:border-black focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
             aria-label="Filter by platform"
           >
             <option value="all">All Platforms</option>
@@ -606,7 +631,7 @@ export function DSAWorkspace({
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[12.5px] text-black focus:border-black focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
             aria-label="Filter by status"
           >
             <option value="all">All Status</option>
@@ -614,13 +639,12 @@ export function DSAWorkspace({
             <option value="unsolved">Unsolved</option>
             <option value="bookmarked">Bookmarked</option>
             <option value="revisit">Needs Revisit</option>
-            <option value="missing_link">Missing Link (Review)</option>
           </select>
 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-[12.5px] text-black focus:border-black focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
             aria-label="Sort problems"
           >
             <option value="sr_asc">Roadmap Order</option>
@@ -634,25 +658,25 @@ export function DSAWorkspace({
           {hasActiveFilters && (
             <button
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-neutral-600 hover:text-black hover:bg-neutral-200/60 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-neutral-600 dark:text-neutral-300 hover:text-black dark:hover:text-white hover:bg-neutral-200/60 dark:hover:bg-white/10 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               Clear filters
             </button>
           )}
 
-          <span className="ml-auto text-[12px] text-neutral-500 tabular-nums">
+          <span className="ml-auto text-[12px] text-neutral-500 dark:text-neutral-400 tabular-nums">
             Showing {filteredProblems.length} result{filteredProblems.length !== 1 ? "s" : ""}
           </span>
         </div>
       </div>
 
       {/* Problem Table */}
-      <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#0c0c0c]">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-black/[0.07] bg-neutral-50/70 text-[11px] font-medium uppercase tracking-[0.07em] text-neutral-500">
+              <tr className="border-b border-black/[0.07] dark:border-white/[0.08] bg-neutral-50/70 dark:bg-[#121212] text-[11px] font-medium uppercase tracking-[0.07em] text-neutral-500 dark:text-neutral-400">
                 <th className="py-3.5 pl-5 pr-3 w-14">Status</th>
                 <th className="py-3.5 px-3 w-14">#</th>
                 <th className="py-3.5 px-3">Problem</th>
@@ -662,20 +686,20 @@ export function DSAWorkspace({
                 <th className="py-3.5 pl-3 pr-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/[0.06]">
+            <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.06]">
               {pageItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-16 text-center">
-                    <Layers className="mx-auto h-6 w-6 text-neutral-300 mb-3" />
-                    <p className="text-[14px] font-medium text-black">
+                    <Layers className="mx-auto h-6 w-6 text-neutral-300 dark:text-neutral-700 mb-3" />
+                    <p className="text-[14px] font-medium text-black dark:text-white">
                       No matching problems found
                     </p>
-                    <p className="mt-1 text-[13px] text-neutral-500">
+                    <p className="mt-1 text-[13px] text-neutral-500 dark:text-neutral-400">
                       Try clearing your search or adjusting active filters.
                     </p>
                     <button
                       onClick={resetFilters}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-neutral-200 px-4 py-1.5 text-[12.5px] font-medium text-black hover:border-black cursor-pointer"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-white/15 px-4 py-1.5 text-[12.5px] font-medium text-black dark:text-white hover:border-black dark:hover:border-white cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Reset Filters
@@ -694,8 +718,8 @@ export function DSAWorkspace({
                     <tr
                       key={p.slug}
                       className={cn(
-                        "group transition-colors hover:bg-neutral-50/90",
-                        isSolved && "bg-neutral-50/40"
+                        "group transition-colors hover:bg-neutral-50/90 dark:hover:bg-white/[0.03]",
+                        isSolved && "bg-neutral-50/40 dark:bg-white/[0.02]"
                       )}
                     >
                       <td className="py-3.5 pl-5 pr-3">
@@ -709,45 +733,45 @@ export function DSAWorkspace({
                           className={cn(
                             "inline-flex h-5 w-5 items-center justify-center rounded-md border transition-colors cursor-pointer",
                             isSolved
-                              ? "border-black bg-black text-white"
-                              : "border-neutral-300 bg-white text-transparent hover:border-black"
+                              ? "border-black dark:border-white bg-black dark:bg-white text-white dark:text-black"
+                              : "border-neutral-300 dark:border-white/25 bg-white dark:bg-transparent text-transparent hover:border-black dark:hover:border-white"
                           )}
                         >
                           <Check className="h-3 w-3 stroke-[3]" />
                         </motion.button>
                       </td>
-                      <td className="py-3.5 px-3 text-[12px] font-mono text-neutral-400 tabular-nums">
+                      <td className="py-3.5 px-3 text-[12px] font-mono text-neutral-400 dark:text-neutral-500 tabular-nums">
                         {p.sr_no}
                       </td>
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
-                              "text-[13.5px] font-medium text-black",
-                              isSolved && "line-through text-neutral-400"
+                              "text-[13.5px] font-medium text-black dark:text-neutral-100",
+                              isSolved && "line-through text-neutral-400 dark:text-neutral-500"
                             )}
                           >
                             {p.name}
                           </span>
                           {!p.url && (
                             <span
-                              title="Missing hyperlink target in source workbook — flagged for admin review"
-                              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600"
+                              title="Practice link coming soon"
+                              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-neutral-600 dark:text-neutral-400"
                             >
                               <AlertTriangle className="h-2.5 w-2.5" />
-                              No Link
+                              Soon
                             </span>
                           )}
                         </div>
-                        <div className="md:hidden mt-0.5 text-[11.5px] text-neutral-500">
+                        <div className="md:hidden mt-0.5 text-[11.5px] text-neutral-500 dark:text-neutral-400">
                           {p.topic} · {p.subtopic}
                         </div>
                       </td>
                       <td className="py-3.5 px-3 hidden md:table-cell">
-                        <div className="text-[12.5px] font-medium text-neutral-800">
+                        <div className="text-[12.5px] font-medium text-neutral-800 dark:text-neutral-200">
                           {p.topic}
                         </div>
-                        <div className="text-[11.5px] text-neutral-400">
+                        <div className="text-[11.5px] text-neutral-400 dark:text-neutral-500">
                           {p.subtopic}
                         </div>
                       </td>
@@ -755,8 +779,8 @@ export function DSAWorkspace({
                         <DifficultyStars level={p.difficulty} />
                       </td>
                       <td className="py-3.5 px-3 hidden sm:table-cell">
-                        <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">
-                          {p.platform || "Unlinked"}
+                        <span className="inline-flex items-center rounded-full border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-neutral-600 dark:text-neutral-300">
+                          {p.platform || "Concept"}
                         </span>
                       </td>
                       <td className="py-3.5 pl-3 pr-5">
@@ -769,8 +793,8 @@ export function DSAWorkspace({
                             className={cn(
                               "inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer",
                               isBookmarked
-                                ? "border-black bg-black text-white"
-                                : "border-transparent text-neutral-400 hover:border-neutral-200 hover:text-black"
+                                ? "border-black dark:border-white bg-black dark:bg-white text-white dark:text-black"
+                                : "border-transparent text-neutral-400 hover:border-neutral-200 dark:hover:border-white/20 hover:text-black dark:hover:text-white"
                             )}
                           >
                             <Bookmark className="h-3.5 w-3.5" />
@@ -782,8 +806,8 @@ export function DSAWorkspace({
                             className={cn(
                               "inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer",
                               hasNote
-                                ? "border-black bg-neutral-100 text-black"
-                                : "border-transparent text-neutral-400 hover:border-neutral-200 hover:text-black"
+                                ? "border-black dark:border-white bg-neutral-100 dark:bg-white/10 text-black dark:text-white"
+                                : "border-transparent text-neutral-400 hover:border-neutral-200 dark:hover:border-white/20 hover:text-black dark:hover:text-white"
                             )}
                           >
                             <FileText className="h-3.5 w-3.5" />
@@ -793,13 +817,13 @@ export function DSAWorkspace({
                               href={p.url!}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-full bg-black px-3 py-1.5 text-[12px] font-medium text-white transition-all hover:bg-neutral-800 active:scale-[0.97]"
+                              className="inline-flex items-center gap-1 rounded-full bg-black dark:bg-white px-3 py-1.5 text-[12px] font-medium text-white dark:text-black transition-all hover:bg-neutral-800 dark:hover:bg-neutral-200 active:scale-[0.97]"
                             >
                               Solve
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : (
-                            <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11.5px] font-medium text-neutral-400 cursor-not-allowed">
+                            <span className="inline-flex items-center rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.03] px-3 py-1.5 text-[11.5px] font-medium text-neutral-400 dark:text-neutral-500 cursor-not-allowed">
                               Pending
                             </span>
                           )}
@@ -814,7 +838,7 @@ export function DSAWorkspace({
         </div>
 
         {/* Pagination */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-black/[0.06] bg-neutral-50/50 px-5 py-3.5 text-[12.5px] text-neutral-500">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-black/[0.06] dark:border-white/[0.07] bg-neutral-50/50 dark:bg-[#101010] px-5 py-3.5 text-[12.5px] text-neutral-500 dark:text-neutral-400">
           <span className="tabular-nums">
             Page {safePage} of {totalPages} · {filteredProblems.length} problems
           </span>
@@ -822,7 +846,7 @@ export function DSAWorkspace({
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={safePage === 1}
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 font-medium text-black disabled:opacity-40 hover:border-black cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#161616] px-3 py-1.5 font-medium text-black dark:text-white disabled:opacity-40 hover:border-black dark:hover:border-white cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Prev
@@ -830,7 +854,7 @@ export function DSAWorkspace({
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={safePage === totalPages}
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-3 py-1.5 font-medium text-black disabled:opacity-40 hover:border-black cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#161616] px-3 py-1.5 font-medium text-black dark:text-white disabled:opacity-40 hover:border-black dark:hover:border-white cursor-pointer"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />

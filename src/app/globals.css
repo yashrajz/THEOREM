@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
@@ -36,6 +38,16 @@ body {
   color: var(--fg);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  transition: background-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark body {
+  --bg: #050505;
+  --bg-subtle: #0e0e0e;
+  --fg: #f5f5f5;
+  --fg-muted: #9ca3af;
+  --border: rgba(255, 255, 255, 0.12);
 }
 
 .tabular-nums {
@@ -81,9 +93,31 @@ body {
 }
 
 /* Respect reduced motion preferences */
+@keyframes theorem-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-theorem-marquee {
+  display: flex;
+  width: max-content;
+  animation: theorem-marquee 30s linear infinite;
+}
+
+.animate-theorem-marquee:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-theorem-marquee {
+    animation: none;
   }
   *,
   *::before,

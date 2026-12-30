@@ -23,6 +23,14 @@ export default function HomePage() {
         totalTopics: topics.length,
         verifiedLinks: problems.length - missingLinks,
         missingLinks,
+        previewProblems: problems.slice(0, 8).map((p) => ({
+          sr_no: p.sr_no,
+          name: p.name,
+          topic: p.topic,
+          subtopic: p.subtopic,
+          difficulty: p.difficulty,
+          platform: p.platform || "Unlinked",
+        })),
         difficultyData: diff.map((d) => ({
           name: `★${d.level}`,
           count: d.count,

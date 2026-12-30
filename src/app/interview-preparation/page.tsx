@@ -12,12 +12,12 @@ export default function InterviewPreparationPage() {
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16 space-y-16">
       <div>
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
-          Module 03 & 04 · Placement Readiness
+          Placement Readiness
         </span>
-        <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black">
+        <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
           Interview Preparation
         </h1>
-        <p className="mt-3 max-w-2xl text-[14.5px] text-neutral-500">
+        <p className="mt-3 max-w-2xl text-[14.5px] text-neutral-500 dark:text-neutral-400">
           Technical fundamentals, HR frameworks, and company-specific hiring tracks
           designed for campus and off-campus placements.
         </p>
@@ -26,11 +26,11 @@ export default function InterviewPreparationPage() {
       {/* Company-wise tracks */}
       <section>
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-[22px] font-semibold tracking-[-0.025em] text-black inline-flex items-center gap-2">
+          <h2 className="text-[22px] font-semibold tracking-[-0.025em] text-black dark:text-white inline-flex items-center gap-2">
             <Building2 className="h-5 w-5" />
             Company-wise Preparation
           </h2>
-          <span className="text-[12px] text-neutral-500">
+          <span className="text-[12px] text-neutral-500 dark:text-neutral-400">
             {PLACEMENT_COMPANIES.length} target companies
           </span>
         </div>
@@ -38,19 +38,19 @@ export default function InterviewPreparationPage() {
           {PLACEMENT_COMPANIES.map((company) => (
             <div
               key={company.slug}
-              className="rounded-2xl border border-black/[0.08] bg-white p-5 hover:border-black/30 transition-colors"
+              className="rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-5 hover:border-black/30 dark:hover:border-white/30 transition-colors"
             >
-              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-black">
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-black dark:text-white">
                 {company.name}
               </h3>
-              <p className="mt-2 text-[12.5px] leading-relaxed text-neutral-500">
+              <p className="mt-2 text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
                 {company.overview}
               </p>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {company.focusAreas.map((area) => (
                   <span
                     key={area}
-                    className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-700"
+                    className="rounded-full bg-neutral-100 dark:bg-white/[0.06] border border-transparent dark:border-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-neutral-700 dark:text-neutral-300"
                   >
                     {area}
                   </span>
@@ -63,35 +63,37 @@ export default function InterviewPreparationPage() {
 
       {/* Technical Questions */}
       <section>
-        <h2 className="text-[22px] font-semibold tracking-[-0.025em] text-black mb-6">
+        <h2 className="text-[22px] font-semibold tracking-[-0.025em] text-black dark:text-white mb-6">
           Frequently Asked Technical Questions
         </h2>
         <div className="space-y-3">
           {allTechnicalQuestions.map((q) => (
             <details
               key={q.id}
-              className="rounded-2xl border border-black/[0.08] bg-white p-5 open:border-black/30"
+              className="rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-5 open:border-black/30 dark:open:border-white/30"
             >
               <summary className="flex cursor-pointer flex-col sm:flex-row sm:items-center justify-between gap-2 list-none">
                 <div className="flex items-center gap-3">
                   <Link
                     href={`/learn/${q.subjectSlug}`}
-                    className="rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 text-[11px] font-medium text-black hover:border-black"
+                    className="rounded-full border border-neutral-200 dark:border-white/15 bg-neutral-50 dark:bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-black dark:text-white hover:border-black dark:hover:border-white"
                   >
                     {q.subject}
                   </Link>
-                  <span className="text-[15px] font-semibold text-black">
+                  <span className="text-[15px] font-semibold text-black dark:text-white">
                     {q.question}
                   </span>
                 </div>
                 <DifficultyStars level={q.difficulty} className="shrink-0" />
               </summary>
-              <div className="mt-4 pt-4 border-t border-neutral-100 text-[13.5px] space-y-2">
-                <p className="text-neutral-800">
-                  <span className="font-semibold text-black">Short Answer: </span>
+              <div className="mt-4 pt-4 border-t border-neutral-100 dark:border-white/[0.07] text-[13.5px] space-y-2">
+                <p className="text-neutral-800 dark:text-neutral-200">
+                  <span className="font-semibold text-black dark:text-white">Short Answer: </span>
                   {q.shortAnswer}
                 </p>
-                <p className="text-neutral-600 leading-relaxed">{q.detailedExplanation}</p>
+                <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  {q.detailedExplanation}
+                </p>
               </div>
             </details>
           ))}
@@ -99,7 +101,7 @@ export default function InterviewPreparationPage() {
       </section>
 
       {/* HR Prep */}
-      <section className="rounded-[28px] bg-[#050505] text-white p-8 sm:p-10">
+      <section className="rounded-[28px] border border-white/[0.08] bg-[#0a0a0a] text-white p-8 sm:p-10">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-[24px] font-semibold tracking-[-0.03em] inline-flex items-center gap-2.5">
             <MessageSquare className="h-5 w-5" />
@@ -116,7 +118,7 @@ export default function InterviewPreparationPage() {
           {HR_QUESTIONS.map((item) => (
             <div
               key={item.question}
-              className="rounded-2xl border border-white/[0.1] bg-[#101010] p-6"
+              className="rounded-2xl border border-white/[0.1] bg-[#121212] p-6"
             >
               <span className="rounded-full border border-white/[0.12] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-neutral-300">
                 {item.framework}
