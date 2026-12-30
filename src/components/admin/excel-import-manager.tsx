@@ -117,7 +117,43 @@ export function ExcelImportManager() {
 
       if (batchError) throw batchError;
 
-      const payload = selected.map((r) => ({
+      // Find a taxonomy row by its unique keys, creating it if missing.
+      const cache = new Map<string, string>();
+      const ensure = async (
+        table: "phases" | "categories" | "subcategories",
+        match: Record<string, string>,
+        extra: Record<string, unknown>
+      ) => {
+        const key = table + JSON.stringify(match);
+        const hit = cache.get(key);
+        if (hit) return hit;
+        let { data, error } = await supabase.from(table).select("id").match(match).maybeSingle();
+        if (!data && !error) {
+          ({ data, error } = await supabase.from(table).insert({ ...match, ...extra }).select("id").single());
+        }
+        if (error || !data) throw error ?? new Error(`Could not save ${table}`);
+        cache.set(key, data.id);
+        return data.id as string;
+      };
+
+      const taxonomy: Record<"phase_id" | "category_id" | "subcategory_id", string | null>[] = [];
+      for (const r of selected) {
+        const order = Number(r.phase?.match(/PHASE\s+(\d+)/i)?.[1] ?? 0);
+        const phase_id = r.phase
+          ? await ensure("phases", { name: r.phase }, { slug: slugify(r.phase), display_order: order })
+          : null;
+        const category_id = r.topic
+          ? await ensure("categories", { name: r.topic }, { slug: slugify(r.topic), phase_id })
+          : null;
+        const subcategory_id =
+          category_id && r.subtopic
+            ? await ensure("subcategories", { category_id, slug: slugify(r.subtopic) }, { name: r.subtopic })
+            : null;
+        taxonomy.push({ phase_id, category_id, subcategory_id });
+      }
+
+      const payload = selected.map((r, i) => ({
+        ...taxonomy[i],
         sr_no: r.sr_no,
         slug: `${slugify(r.name)}-${r.sr_no}`,
         title: r.name,
@@ -132,6 +168,7 @@ export function ExcelImportManager() {
         import_batch_id: batch?.id || null,
       }));
 
+      // ponytail: slug is name-sr_no, so renaming or renumbering creates a new row.
       const { error: upsertErr } = await supabase
         .from("problems")
         .upsert(payload, { onConflict: "slug" });

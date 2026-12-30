@@ -8,7 +8,7 @@ export function getAllProblems(): DSAProblem[] {
   return dataset.problems;
 }
 
-export function getPhases(): {
+export function getPhases(problems = dataset.problems): {
   order: number;
   name: string;
   shortName: string;
@@ -18,7 +18,7 @@ export function getPhases(): {
 }[] {
   return dataset.phases.map((name, idx) => {
     const order = idx + 1;
-    const phaseProblems = dataset.problems.filter((p) => p.phase_order === order);
+    const phaseProblems = problems.filter((p) => p.phase_order === order);
     const topics: string[] = [];
     for (const p of phaseProblems) {
       if (p.topic && !topics.includes(p.topic)) {
@@ -43,7 +43,7 @@ export function getTopicSummary(): TopicSummaryRow[] {
   return dataset.topic_summary;
 }
 
-export function getTopicsWithStats(): {
+export function getTopicsWithStats(problems = dataset.problems): {
   name: string;
   slug: string;
   phaseOrder: number;
@@ -75,7 +75,7 @@ export function getTopicsWithStats(): {
     }
   >();
 
-  for (const p of dataset.problems) {
+  for (const p of problems) {
     if (!map.has(p.topic)) {
       map.set(p.topic, {
         name: p.topic,
@@ -109,9 +109,9 @@ export function getTopicsWithStats(): {
   }));
 }
 
-export function getPlatforms(): { name: string; count: number }[] {
+export function getPlatforms(problems = dataset.problems): { name: string; count: number }[] {
   const counts = new Map<string, number>();
-  for (const p of dataset.problems) {
+  for (const p of problems) {
     const plat = p.platform || "Unlinked";
     counts.set(plat, (counts.get(plat) || 0) + 1);
   }

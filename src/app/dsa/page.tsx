@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { getAllProblems, getPhases, getPlatforms } from "@/lib/dsa-data";
+import { getPhases, getPlatforms } from "@/lib/dsa-data";
+import { getProblems } from "@/lib/dsa-db";
 import { DSAWorkspace } from "@/components/dsa/dsa-workspace";
 
-export default function DSAPage() {
-  const problems = getAllProblems();
-  const phases = getPhases();
-  const platforms = getPlatforms();
+export default async function DSAPage() {
+  const problems = await getProblems();
+  const phases = getPhases(problems);
+  const platforms = getPlatforms(problems);
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">

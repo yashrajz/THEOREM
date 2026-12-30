@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getPhases, getTopicsWithStats } from "@/lib/dsa-data";
+import { getProblems } from "@/lib/dsa-db";
 
-export default function DSAPhasesPage() {
-  const phases = getPhases();
-  const topics = getTopicsWithStats();
+export default async function DSAPhasesPage() {
+  const problems = await getProblems();
+  const phases = getPhases(problems);
+  const topics = getTopicsWithStats(problems);
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">

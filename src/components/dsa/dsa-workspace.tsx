@@ -13,6 +13,7 @@ import {
   FileText,
   AlertTriangle,
   RotateCcw,
+  Repeat,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -353,6 +354,43 @@ export function DSAWorkspace({
         .eq("entity_type", "problem")
         .eq("entity_id", problem.slug);
     }
+  };
+
+  const toggleRevisit = async (problem: DSAProblem) => {
+    if (!isAuthenticated || !user) {
+      requireAuthPrompt();
+      return;
+    }
+    const supabase = createClient();
+    const problemId = problemIdMap[problem.slug];
+    if (!supabase || !problemId) {
+      toast.info("This problem is not in the database yet.");
+      return;
+    }
+    const previous = progressMap[problem.slug];
+    const next: UserProblemProgress = {
+      problem_slug: problem.slug,
+      is_solved: previous?.is_solved || false,
+      solved_at: previous?.solved_at || null,
+      is_bookmarked: previous?.is_bookmarked || false,
+      revisit_status: previous?.revisit_status === "revisit" ? "none" : "revisit",
+    };
+    const { error } = await supabase.from("user_progress").upsert(
+      {
+        user_id: user.id,
+        problem_id: problemId,
+        is_solved: next.is_solved,
+        solved_at: next.solved_at,
+        revisit_status: next.revisit_status,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,problem_id" }
+    );
+    if (error) {
+      toast.error(`Failed to save: ${error.message}`);
+      return;
+    }
+    setProgressMap((prev) => ({ ...prev, [problem.slug]: next }));
   };
 
   const handleSaveNote = async (
@@ -785,6 +823,21 @@ export function DSAWorkspace({
                       </td>
                       <td className="py-3.5 pl-3 pr-5">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleRevisit(p)}
+                            aria-label="Mark for revisit"
+                            aria-pressed={progressMap[p.slug]?.revisit_status === "revisit"}
+                            title="Mark for revisit"
+                            className={cn(
+                              "inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer",
+                              progressMap[p.slug]?.revisit_status === "revisit"
+                                ? "border-black dark:border-white bg-black dark:bg-white text-white dark:text-black"
+                                : "border-transparent text-neutral-400 hover:border-neutral-200 dark:hover:border-white/20 hover:text-black dark:hover:text-white"
+                            )}
+                          >
+                            <Repeat className="h-3.5 w-3.5" />
+                          </button>
                           <motion.button
                             type="button"
                             whileTap={{ scale: 0.84 }}

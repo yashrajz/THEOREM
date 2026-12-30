@@ -7,7 +7,13 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+  const path = request.nextUrl.pathname;
+  const isAdminPath = path === "/admin" || path.startsWith("/admin/");
+
   if (!url || !key || url.includes("your-project-ref")) {
+    if (isAdminPath && process.env.NODE_ENV === "production") {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
     return NextResponse.next({ request });
   }
 
@@ -30,6 +36,21 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (isAdminPath || path === "/profile") {
+    let allowed = Boolean(user);
+    if (user && isAdminPath) {
+      const { data } = await supabase.rpc("is_admin");
+      allowed = data === true;
+    }
+    if (!allowed) {
+      const res = NextResponse.redirect(new URL(user ? "/" : "/login", request.url));
+      supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c));
+      return res;
+    }
+  }
   return supabaseResponse;
 }
