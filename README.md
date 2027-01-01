@@ -35,6 +35,8 @@ npm run dev
    on conflict do nothing;
    ```
 
+Then run `002` to `005` from `supabase/migrations/`, followed by `supabase/seed_dsa.sql`, in the SQL Editor.
+
 ## Deployment (Vercel)
 
 1. Push the repository to GitHub and import it into Vercel.

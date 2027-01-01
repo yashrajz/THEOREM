@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   RotateCcw,
   Repeat,
+  ListPlus,
   ChevronLeft,
   ChevronRight,
   Layers,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import type { DSAProblem, UserProblemNote, UserProblemProgress } from "@/lib/types";
 import { DifficultyStars } from "@/components/ui/difficulty-stars";
+import { AddToList } from "@/components/dsa/add-to-list";
 import { ProblemNotesDrawer } from "@/components/dsa/problem-notes-drawer";
 import { useAuth } from "@/components/providers/auth-provider";
 import { cn, isSafeExternalUrl } from "@/lib/utils";
@@ -354,6 +356,13 @@ export function DSAWorkspace({
         .eq("entity_type", "problem")
         .eq("entity_id", problem.slug);
     }
+  };
+
+  const [listProblem, setListProblem] = useState<DSAProblem | null>(null);
+  const openListPicker = (problem: DSAProblem) => {
+    if (!isAuthenticated || !user) return requireAuthPrompt();
+    if (!problemIdMap[problem.slug]) return void toast.info("This problem is not in the database yet.");
+    setListProblem(problem);
   };
 
   const toggleRevisit = async (problem: DSAProblem) => {
@@ -825,6 +834,15 @@ export function DSAWorkspace({
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
+                            onClick={() => openListPicker(p)}
+                            aria-label="Add to list"
+                            title="Add to list"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
+                          >
+                            <ListPlus className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => toggleRevisit(p)}
                             aria-label="Mark for revisit"
                             aria-pressed={progressMap[p.slug]?.revisit_status === "revisit"}
@@ -925,6 +943,9 @@ export function DSAWorkspace({
         onSave={handleSaveNote}
         onDelete={handleDeleteNote}
       />
+      {listProblem && user && (
+        <AddToList userId={user.id} problemId={problemIdMap[listProblem.slug]} name={listProblem.name} onClose={() => setListProblem(null)} />
+      )}
     </div>
   );
 }

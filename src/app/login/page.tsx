@@ -94,6 +94,9 @@ export default function LoginPage() {
           <label className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
             Password
           </label>
+          <Link href="/forgot-password" className="float-right -mt-6 text-[12.5px] text-neutral-500 hover:underline">
+            Forgot password?
+          </Link>
           <input
             type="password"
             required

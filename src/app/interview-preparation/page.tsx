@@ -17,6 +17,7 @@ export default function InterviewPreparationPage() {
         <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
           Interview Preparation
         </h1>
+        <a href="/interview-preparation/experiences" className="mt-2 inline-block text-[13px] font-medium underline">Read and share interview experiences</a>
         <p className="mt-3 max-w-2xl text-[14.5px] text-neutral-500 dark:text-neutral-400">
           Technical fundamentals, HR frameworks, and company-specific hiring tracks
           designed for campus and off-campus placements.

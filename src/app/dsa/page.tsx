@@ -25,6 +25,9 @@ export default async function DSAPage() {
           </p>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
+          <Link href="/lists" className="text-[13px] font-medium underline text-black dark:text-white">
+            My lists
+          </Link>
           <Link
             href="/dsa/phases"
             className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2 text-[13px] font-medium text-black dark:text-white hover:border-black dark:hover:border-white transition-colors"

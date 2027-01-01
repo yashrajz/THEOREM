@@ -1,8 +1,25 @@
 import Link from "next/link";
 import { ArrowRight, Clock, Layers } from "lucide-react";
 import { LEARNING_ROADMAPS } from "@/lib/catalog-data";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { RoadmapProgress } from "@/components/roadmap-progress";
 
-export default function RoadmapsPage() {
+async function getRoadmaps() {
+  const sb = await createServerSupabaseClient();
+  const { data } = sb
+    ? await sb.from("roadmaps").select("slug, title, subtitle, level, duration, roadmap_steps(id, title, description, topics, project_suggestion, step_order)").eq("is_published", true).order("display_order")
+    : { data: null };
+  if (!data?.length) return LEARNING_ROADMAPS;
+  return data.map((r) => ({
+    ...r,
+    stages: [...r.roadmap_steps]
+      .sort((a, b) => a.step_order - b.step_order)
+      .map((s) => ({ ...s, topics: (s.topics ?? []) as string[], projectSuggestion: s.project_suggestion })),
+  }));
+}
+
+export default async function RoadmapsPage() {
+  const roadmaps = await getRoadmaps();
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
       <div className="mb-12">
@@ -14,12 +31,12 @@ export default function RoadmapsPage() {
         </h1>
         <p className="mt-3 max-w-2xl text-[14.5px] text-neutral-500 dark:text-neutral-400">
           Ordered stages, prerequisites, and practical project suggestions across{" "}
-          {LEARNING_ROADMAPS.length} high-impact computer science tracks.
+          {roadmaps.length} high-impact computer science tracks.
         </p>
       </div>
 
       <div className="space-y-6">
-        {LEARNING_ROADMAPS.map((rm, idx) => (
+        {roadmaps.map((rm, idx) => (
           <div
             key={rm.slug}
             className="rounded-[24px] border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6 sm:p-8"
@@ -52,6 +69,8 @@ export default function RoadmapsPage() {
                 </Link>
               )}
             </div>
+
+            <RoadmapProgress slug={rm.slug} />
 
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {rm.stages.map((stage) => (

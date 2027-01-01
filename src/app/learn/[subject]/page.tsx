@@ -2,11 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BookOpen, Clock } from "lucide-react";
 import { CORE_SUBJECTS } from "@/lib/catalog-data";
+import { withAdminContent } from "@/lib/subject-db";
 import { DifficultyStars } from "@/components/ui/difficulty-stars";
-
-export function generateStaticParams() {
-  return CORE_SUBJECTS.map((s) => ({ subject: s.slug }));
-}
 
 export default async function SubjectDetailPage({
   params,
@@ -14,8 +11,9 @@ export default async function SubjectDetailPage({
   params: Promise<{ subject: string }>;
 }) {
   const { subject: slug } = await params;
-  const subject = CORE_SUBJECTS.find((s) => s.slug === slug);
-  if (!subject) notFound();
+  const base = CORE_SUBJECTS.find((s) => s.slug === slug);
+  if (!base) notFound();
+  const { subject, resources } = await withAdminContent(base);
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
@@ -47,9 +45,10 @@ export default async function SubjectDetailPage({
             </h2>
             <div className="space-y-3">
               {subject.topics.map((topic, idx) => (
-                <div
+                <Link
+                  href={`/learn/${subject.slug}/${topic.slug}`}
                   key={topic.slug}
-                  className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#0c0c0c] p-5 hover:border-black/25 dark:hover:border-white/25 transition-colors"
+                  className="block rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#0c0c0c] p-5 hover:border-black/25 dark:hover:border-white/25 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -68,7 +67,7 @@ export default async function SubjectDetailPage({
                       {topic.readTime}
                     </span>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </section>
@@ -124,6 +123,19 @@ export default async function SubjectDetailPage({
         </div>
 
         <aside className="lg:col-span-4 space-y-4">
+          {resources.length > 0 && (
+            <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] p-6">
+              <h3 className="text-[15px] font-semibold text-black dark:text-white">Study materials</h3>
+              <ul className="mt-3 space-y-2 text-[13px] text-black dark:text-white">
+                {resources.map((r) => (
+                  <li key={r.id}>
+                    <a href={r.storage_path} target="_blank" rel="noopener noreferrer" className="underline">{r.title}</a>
+                    {r.description && <p className="text-neutral-500">{r.description}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#0c0c0c] p-6">
             <BookOpen className="h-5 w-5 text-black dark:text-white mb-3" />
             <h3 className="text-[15px] font-semibold text-black dark:text-white">

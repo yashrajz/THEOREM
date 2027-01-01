@@ -40,7 +40,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (isAdminPath || path === "/profile") {
+  if (isAdminPath || path === "/profile" || path === "/reset-password" || path.startsWith("/lists")) {
     let allowed = Boolean(user);
     if (user && isAdminPath) {
       const { data } = await supabase.rpc("is_admin");

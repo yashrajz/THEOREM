@@ -1,5 +1,6 @@
 "use client";
 
+import { NexoraHero } from "@/components/home/nexora-hero";
 import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -873,114 +874,7 @@ function WhyTheoremSection({ stats }: { stats: LandingStats }) {
 export function LandingSections({ stats }: { stats: LandingStats }) {
   return (
     <div className="bg-white dark:bg-[#050505]">
-      {/* 1. HERO BAND + 3D SCROLL-OPENING LAPTOP */}
-      <section className="relative overflow-hidden bg-white dark:bg-[#050505] pt-14 pb-20 sm:pt-20 sm:pb-24">
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: EASE }}
-              className="mb-6 inline-flex items-center gap-2 rounded-full border border-black/[0.08] dark:border-white/15 bg-neutral-50 dark:bg-white/5 px-3.5 py-1.5 text-[12px] font-medium text-neutral-600 dark:text-neutral-300"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-black dark:bg-white animate-pulse" />
-              <span>{stats.totalPhases}-Phase DSA Sheet · {stats.totalProblems} Problems</span>
-              <Link
-                href="/dsa"
-                className="ml-1 inline-flex items-center text-black dark:text-white hover:underline group"
-              >
-                Explore
-                <ArrowRight className="ml-0.5 h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.05, ease: EASE }}
-              className="text-[44px] sm:text-[66px] lg:text-[78px] font-semibold tracking-[-0.045em] leading-[1.01] text-black dark:text-white"
-            >
-              Master Your Engineering{" "}
-              <span className="text-neutral-400">Potential</span>
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
-              className="mx-auto mt-6 max-w-xl text-[15.5px] sm:text-[17px] leading-[1.6] text-neutral-500 dark:text-neutral-400"
-            >
-              One platform. Everything a CSE student needs to learn core subjects,
-              practice {stats.totalProblems} curated DSA problems, and track real placement progress.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.18, ease: EASE }}
-              className="mt-8 flex flex-wrap items-center justify-center gap-3"
-            >
-              <MagneticWrap>
-                <Link
-                  href="/dsa"
-                  className="group inline-flex items-center gap-2 rounded-full bg-black px-6 py-3 text-[13.5px] font-medium text-white transition-all hover:bg-neutral-800 active:scale-[0.97]"
-                >
-                  Open DSA Sheet
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </MagneticWrap>
-              <MagneticWrap strength={0.14}>
-                <Link
-                  href="/learn"
-                  className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-6 py-3 text-[13.5px] font-medium text-black transition-all hover:border-black active:scale-[0.97]"
-                >
-                  Browse Core CS
-                </Link>
-              </MagneticWrap>
-            </motion.div>
-          </div>
-
-          <HeroLaptopShowcase stats={stats} />
-
-          {/* Clean Borderless Numerical Social Proof (replaces heavy black rectangle) */}
-          <ScrollReveal className="mx-auto mt-16 max-w-5xl border-y border-black/[0.08] py-10 grid grid-cols-2 sm:grid-cols-4 divide-x-0 sm:divide-x divide-black/[0.08] gap-y-8 text-center">
-            {[
-              { value: stats.totalProblems, label: "Curated Problems" },
-              { value: stats.totalPhases, label: "Ordered Phases" },
-              { value: stats.totalTopics, label: "Core Topics" },
-              { value: 8, label: "CS Subjects" },
-            ].map((item) => (
-              <div key={item.label} className="px-4">
-                <div className="text-[48px] sm:text-[60px] lg:text-[68px] font-bold tracking-[-0.055em] leading-[0.95] bg-gradient-to-b from-black via-neutral-700 to-neutral-400 bg-clip-text text-transparent">
-                  <AnimatedCounter value={item.value} />
-                </div>
-                <div className="mt-2.5 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
-                  {item.label}
-                </div>
-              </div>
-            ))}
-          </ScrollReveal>
-
-          {/* Infinite Seamless Horizontal Company Marquee */}
-          <div className="mx-auto mt-12 max-w-6xl">
-            <div className="text-center text-[10.5px] font-medium uppercase tracking-[0.16em] text-neutral-400 mb-6">
-              Placement Preparation Tracks For Engineers Targeting
-            </div>
-            <div className="relative overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-              <div className="animate-theorem-marquee flex items-center gap-12 sm:gap-16">
-                {[...TARGET_COMPANIES, ...TARGET_COMPANIES].map((company, idx) => (
-                  <span
-                    key={`${company}-${idx}`}
-                    className="shrink-0 text-[14px] sm:text-[15px] font-semibold tracking-[0.16em] text-neutral-400 hover:text-black transition-colors select-none"
-                  >
-                    {company}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <NexoraHero />
 
       {/* 2. EDITORIAL WORD-BY-WORD REVEAL */}
       <EditorialStatement />
