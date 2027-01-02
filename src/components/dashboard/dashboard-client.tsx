@@ -4,34 +4,18 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
-  Lock,
-  ArrowRight,
-  Target,
   Flame,
-  Layers,
-  CheckCircle2,
-  Bookmark,
-  FileText,
-  Save,
-  TrendingDown,
   Code2,
   BookOpen,
   Terminal,
   Map as MapIcon,
   ArrowUpRight,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-} from "recharts";
+import "./dashboard.css";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useTheme } from "@/components/providers/theme-provider";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
+import { isSafeExternalUrl } from "@/lib/utils";
 
 interface PhaseMeta {
   order: number;
@@ -62,7 +46,7 @@ interface DashboardProps {
   topicMeta: TopicMeta[];
   problemMetaMap: Record<
     string,
-    { title: string; topic: string; phaseOrder: number; difficulty: number | null }
+    { title: string; topic: string; url: string | null; phaseOrder: number; difficulty: number | null }
   >;
 }
 
@@ -97,6 +81,11 @@ export function DashboardClient({
   const [dailyTarget, setDailyTarget] = useState(3);
   const [weeklyTarget, setWeeklyTarget] = useState(15);
   const [savingGoals, setSavingGoals] = useState(false);
+  const [activityYear, setActivityYear] = useState(() => new Date().getFullYear());
+  const activityYearOptions = Array.from(
+    { length: 4 },
+    (_, index) => new Date().getFullYear() - index
+  );
 
   useEffect(() => {
     if (!user) {
@@ -243,18 +232,44 @@ export function DashboardClient({
       solvedThisWeek += dateCounts[toDateKey(d)] || 0;
     }
 
-    // 12-week heatmap (84 days)
-    const heatmap: { key: string; count: number; label: string }[] = [];
-    for (let i = 83; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key = toDateKey(d);
-      heatmap.push({
-        key,
-        count: dateCounts[key] || 0,
-        label: d.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
-      });
-    }
+    const yearStart = new Date(activityYear, 0, 1);
+    const gridStart = new Date(yearStart);
+    gridStart.setDate(yearStart.getDate() - yearStart.getDay());
+    const yearEnd = new Date(activityYear, 11, 31);
+    const calendarDays =
+      Math.round(
+        (Date.UTC(yearEnd.getFullYear(), yearEnd.getMonth(), yearEnd.getDate()) -
+          Date.UTC(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate())) /
+          86_400_000
+      ) + 1;
+    const weekCount = Math.ceil(calendarDays / 7);
+    const activityWeeks = Array.from({ length: weekCount }, (_, weekIndex) =>
+      Array.from({ length: 7 }, (_, dayIndex) => {
+        const date = new Date(gridStart);
+        date.setDate(gridStart.getDate() + weekIndex * 7 + dayIndex);
+        if (date.getFullYear() !== activityYear) return null;
+
+        const key = toDateKey(date);
+        return { key, count: dateCounts[key] || 0 };
+      })
+    );
+    const activityMonths = Array.from({ length: 12 }, (_, monthIndex) => {
+      const monthStart = new Date(activityYear, monthIndex, 1);
+      const daysSinceGridStart =
+        (Date.UTC(activityYear, monthIndex, 1) -
+          Date.UTC(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate())) /
+        86_400_000;
+
+      return {
+        name: monthStart.toLocaleDateString("en-IN", { month: "short" }),
+        weekIndex: Math.floor(daysSinceGridStart / 7),
+      };
+    });
+    const activityTotal = activityWeeks.reduce(
+      (yearTotal, week) =>
+        yearTotal + week.reduce((weekTotal, day) => weekTotal + (day?.count || 0), 0),
+      0
+    );
 
     const difficultyData = difficultyMeta.map((d) => ({
       name: d.name,
@@ -263,6 +278,7 @@ export function DashboardClient({
     }));
 
     const phaseData = phaseMeta.map((p) => ({
+      order: p.order,
       short: p.short,
       name: p.name,
       total: p.total,
@@ -280,6 +296,28 @@ export function DashboardClient({
       .sort((a, b) => a.pct - b.pct || b.total - a.total)
       .slice(0, 6);
 
+    const recentTopics = topicMeta
+      .map((topic) => {
+        const latestSolvedAt = solvedEntries
+          .filter((entry) => problemMetaMap[entry.slug]?.topic === topic.name)
+          .reduce((latest, entry) => {
+            const solvedAt = entry.solved_at ? new Date(entry.solved_at).getTime() : 0;
+            return Math.max(latest, solvedAt);
+          }, 0);
+
+        return {
+          ...topic,
+          solved: topicSolved[topic.name] || 0,
+          pct: topic.total > 0
+            ? Math.round(((topicSolved[topic.name] || 0) / topic.total) * 100)
+            : 0,
+          latestSolvedAt,
+        };
+      })
+      .filter((topic) => topic.solved > 0)
+      .sort((a, b) => b.latestSolvedAt - a.latestSolvedAt)
+      .slice(0, 3);
+
     const recentlySolved = [...solvedEntries]
       .filter((e) => e.solved_at)
       .sort((a, b) => new Date(b.solved_at!).getTime() - new Date(a.solved_at!).getTime())
@@ -288,6 +326,7 @@ export function DashboardClient({
         slug: e.slug,
         title: problemMetaMap[e.slug]?.title || e.slug,
         topic: problemMetaMap[e.slug]?.topic || "",
+        url: problemMetaMap[e.slug]?.url || null,
         solvedAt: e.solved_at!,
       }));
 
@@ -298,408 +337,249 @@ export function DashboardClient({
       streak,
       solvedToday,
       solvedThisWeek,
-      heatmap,
+      activityYear,
+      activityWeeks,
+      activityMonths,
+      activityTotal,
       difficultyData,
       phaseData,
       weakTopics,
+      recentTopics,
       recentlySolved,
     };
-  }, [solvedEntries, totalProblems, difficultyMeta, phaseMeta, topicMeta, problemMetaMap]);
+  }, [solvedEntries, totalProblems, difficultyMeta, phaseMeta, topicMeta, problemMetaMap, activityYear]);
+
+  const [tab, setTab] = useState("Overview");
+  const a = analytics;
+  const name = (
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "there"
+  ).split(" ")[0];
+  const show = (v: React.ReactNode) => (!user ? "—" : loading ? "…" : v);
+  const pct = (v: number, t: number) => Math.min(100, Math.round((v / Math.max(1, t)) * 100));
+  const date = (v: string) => new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const bar = (label: string, value: number, total: number, href?: string) => {
+    const content = (
+      <>
+        <div className="dx-row-heading"><span>{label}</span><small>{value}/{total}</small></div>
+        <i><b style={{ width: `${pct(value, total)}%` }} /></i>
+      </>
+    );
+
+    return href ? (
+      <Link
+        key={label}
+        href={href}
+        className="dx-row dx-row-link"
+        title={`Open ${label}`}
+        aria-label={`Open ${label}, ${value} of ${total} problems solved`}
+      >
+        {content}
+        <ArrowUpRight className="dx-row-link-icon" size={14} aria-hidden="true" />
+      </Link>
+    ) : (
+      <div key={label} className="dx-row">{content}</div>
+    );
+  };
 
   return (
-    <div className="space-y-8">
-      {/* Guest Banner */}
-      {!user && (
-        <div className="rounded-2xl border border-black/15 bg-neutral-950 text-white p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Lock className="h-5 w-5 text-neutral-300 shrink-0 mt-0.5" />
-            <div>
-              <h2 className="text-[15px] font-semibold">
-                {isConfigured
-                  ? "Sign in to unlock personal analytics"
-                  : "Connect Supabase to persist your personal dashboard"}
-              </h2>
-              <p className="mt-1 text-[13px] text-neutral-400">
-                THEOREM never fabricates fake solved counts or streaks. Sign in to view
-                your live completion rate, streak, heatmap, and weak-topic detection.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/login"
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[12.5px] font-medium text-black hover:bg-neutral-200"
-          >
-            Sign in <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+    <div className="dx">
+      <aside>
+        <h1>Welcome<br />back, <em>{name}</em></h1>
+        <nav aria-label="Study sections">
+          {[
+            { href: "/dsa", label: "DSA practice", Icon: Code2 },
+            { href: "/learn", label: "Core CS", Icon: BookOpen },
+            { href: "/interview-preparation", label: "Interviews", Icon: Terminal },
+            { href: "/roadmaps", label: "Roadmaps", Icon: MapIcon },
+          ].map(({ href, label, Icon }) => (
+            <Link key={href} href={href}><Icon size={15} />{label}</Link>
+          ))}
+        </nav>
+        <div className="dx-dark dx-promo">
+          <Flame size={20} />
+          <p>{show(`${a.streak}-day`)} <em>streak</em></p>
+          <Link href="/dsa">Solve a problem</Link>
         </div>
-      )}
+      </aside>
 
-      {/* Quick Access Hub — Jump to every core module */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {[
-          { href: "/dsa", title: "DSA Practice", desc: `${totalProblems} problems`, icon: Code2 },
-          { href: "/learn", title: "Core CS Library", desc: "8 subjects", icon: BookOpen },
-          { href: "/interview-preparation", title: "Interviews", desc: "Q&A + Companies", icon: Terminal },
-          { href: "/roadmaps", title: "Roadmaps", desc: "7 guided tracks", icon: MapIcon },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="group flex items-center justify-between rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-4 transition-all hover:border-black dark:hover:border-white/40"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 dark:bg-white/10 text-black dark:text-white">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold truncate">{item.title}</div>
-                  <div className="text-[11.5px] text-neutral-500 truncate">{item.desc}</div>
-                </div>
-              </div>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-black dark:group-hover:text-white" />
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Overview KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          {
-            label: "Total Problems",
-            value: totalProblems,
-            sub: `${totalPhases} phases · ${totalTopics} topics`,
-            icon: Layers,
-          },
-          {
-            label: "Solved (Personal)",
-            value: user ? (loading ? "…" : analytics.solvedCount) : "—",
-            sub: user ? `${analytics.completionPct}% complete · ${analytics.remaining} left` : "Requires sign-in",
-            icon: CheckCircle2,
-          },
-          {
-            label: "Current Streak",
-            value: user ? (loading ? "…" : `${analytics.streak}d`) : "—",
-            sub: user ? `${analytics.solvedToday} solved today` : "Consecutive active days",
-            icon: Flame,
-          },
-          {
-            label: "Saved Study Items",
-            value: user ? (loading ? "…" : bookmarkCount + noteCount) : "—",
-            sub: user ? `${bookmarkCount} bookmarks · ${noteCount} notes` : "Bookmarks & private notes",
-            icon: Target,
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-5"
-            >
-              <div className="flex items-center justify-between text-neutral-500 dark:text-neutral-400">
-                <span className="text-[11.5px] font-medium uppercase tracking-[0.06em]">
-                  {card.label}
-                </span>
-                <Icon className="h-4 w-4 text-neutral-400" />
-              </div>
-              <div className="mt-3 text-[34px] font-semibold tracking-[-0.04em] text-black dark:text-white tabular-nums leading-none">
-                {card.value}
-              </div>
-              <div className="mt-2 text-[12px] text-neutral-500 dark:text-neutral-400">{card.sub}</div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Daily / Weekly Goals + Activity Heatmap */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6 flex flex-col justify-between">
-          <div>
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-black dark:text-white">
-              Daily & Weekly Goals
-            </h2>
-            <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Configure your own targets synced directly to PostgreSQL.
-            </p>
-
-            <div className="mt-5 space-y-4">
-              <div>
-                <div className="flex items-center justify-between text-[12.5px] mb-1.5">
-                  <span className="font-medium text-neutral-800 dark:text-neutral-200">Today</span>
-                  <span className="font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
-                    {user ? `${analytics.solvedToday} / ${dailyTarget}` : `— / ${dailyTarget}`}
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-neutral-100 dark:bg-white/[0.08] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-black dark:bg-white transition-all duration-500"
-                    style={{
-                      width: `${Math.min(100, (analytics.solvedToday / Math.max(1, dailyTarget)) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-[12.5px] mb-1.5">
-                  <span className="font-medium text-neutral-800 dark:text-neutral-200">Last 7 Days</span>
-                  <span className="font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
-                    {user ? `${analytics.solvedThisWeek} / ${weeklyTarget}` : `— / ${weeklyTarget}`}
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-neutral-100 dark:bg-white/[0.08] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-neutral-800 dark:bg-neutral-300 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(100, (analytics.solvedThisWeek / Math.max(1, weeklyTarget)) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 pt-5 border-t border-neutral-100 dark:border-white/[0.07] grid grid-cols-2 gap-3 items-end">
-            <div>
-              <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-400 mb-1">
-                Daily Target
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                disabled={!user}
-                value={dailyTarget}
-                onChange={(e) => setDailyTarget(Number(e.target.value) || 1)}
-                className="w-full rounded-lg border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#141414] px-3 py-1.5 text-[13px] font-mono text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-medium uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-400 mb-1">
-                Weekly Target
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={200}
-                disabled={!user}
-                value={weeklyTarget}
-                onChange={(e) => setWeeklyTarget(Number(e.target.value) || 1)}
-                className="w-full rounded-lg border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#141414] px-3 py-1.5 text-[13px] font-mono text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleSaveGoals}
-              disabled={!user || savingGoals}
-              className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-black dark:bg-white py-2 text-[12.5px] font-medium text-white dark:text-black hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-40 cursor-pointer"
-            >
-              <Save className="h-3.5 w-3.5" />
-              {savingGoals ? "Saving..." : "Save Goals"}
-            </button>
-          </div>
+      <div className="dx-main">
+        <div className="dx-tabs" role="tablist">
+          {["Overview", "Progress", "Goals"].map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>
+          ))}
         </div>
 
-        {/* 12-Week Activity Heatmap */}
-        <div className="lg:col-span-7 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-black dark:text-white">
-                  12-Week Activity Heatmap
-                </h2>
-                <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-                  Your daily solved problem activity over the past 12 weeks
-                </p>
+        {!user && (
+          <p className="dx-panel">
+            {isConfigured ? "Sign in to see your progress." : "Connect Supabase to save your progress."}{" "}
+            <Link href="/login"><u>Sign in</u></Link>
+          </p>
+        )}
+
+        {tab === "Overview" && (
+          <>
+            <section className="dx-panel">
+              <header>
+                <h2>Keep practising</h2>
+                <Link href="/dsa" className="dx-pill dx-primary">Open sheet <ArrowUpRight size={14} /></Link>
+              </header>
+              <div className="dx-three">
+                {a.recentTopics.map((t) => (
+                  <Link key={t.name} href="/dsa" className="dx-topic">
+                    <span className="dx-avatar">{t.name[0]}</span>
+                    <ArrowUpRight className="dx-arrow" size={16} />
+                    <h3>{t.name}</h3>
+                    <p>{t.total - t.solved} problems left</p>
+                    <span className="dx-tag">{t.pct}% done</span> <span className="dx-tag">{t.solved} solved</span>
+                  </Link>
+                ))}
+                {!a.recentTopics.length && (
+                  <p className="dx-empty">Solve a few problems and your recent topics will appear here.</p>
+                )}
               </div>
-              <div className="flex items-center gap-1.5 text-[10.5px] text-neutral-500 dark:text-neutral-400">
-                <span>Less</span>
-                <span className="h-3 w-3 rounded-[3px] bg-neutral-100 dark:bg-white/[0.06] border border-neutral-200/70 dark:border-white/[0.08]" />
-                <span className="h-3 w-3 rounded-[3px] bg-neutral-300 dark:bg-neutral-600" />
-                <span className="h-3 w-3 rounded-[3px] bg-neutral-600 dark:bg-neutral-300" />
-                <span className="h-3 w-3 rounded-[3px] bg-black dark:bg-white" />
-                <span>More</span>
-              </div>
-            </div>
+            </section>
 
-            <div className="grid grid-cols-12 sm:grid-cols-14 gap-1.5">
-              {analytics.heatmap.map((cell) => {
-                const intensity =
-                  cell.count === 0
-                    ? "bg-neutral-100 dark:bg-white/[0.05] border-neutral-200/60 dark:border-white/[0.07]"
-                    : cell.count === 1
-                    ? "bg-neutral-300 dark:bg-neutral-600 border-neutral-300 dark:border-neutral-600"
-                    : cell.count <= 3
-                    ? "bg-neutral-600 dark:bg-neutral-300 border-neutral-600 dark:border-neutral-300"
-                    : "bg-black dark:bg-white border-black dark:border-white";
-                return (
-                  <div
-                    key={cell.key}
-                    title={`${cell.label}: ${cell.count} solved`}
-                    className={cn(
-                      "aspect-square rounded-[4px] border transition-transform hover:scale-110",
-                      intensity
-                    )}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-neutral-100 dark:border-white/[0.07] flex items-center justify-between text-[12px] text-neutral-500 dark:text-neutral-400">
-            <span className="inline-flex items-center gap-4">
-              <span className="inline-flex items-center gap-1">
-                <Bookmark className="h-3.5 w-3.5" /> {user ? bookmarkCount : "—"} bookmarked
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <FileText className="h-3.5 w-3.5" /> {user ? noteCount : "—"} notes
-              </span>
-            </span>
-            <Link href="/dsa" className="font-medium text-black dark:text-white hover:underline">
-              Continue Solving →
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Charts: Difficulty + Phase */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6">
-          <div className="mb-4">
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-black dark:text-white">
-              5-Level Difficulty Breakdown
-            </h2>
-            <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-              Total catalog vs your personal solved count
-            </p>
-          </div>
-          <div className="h-[240px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics.difficultyData}>
-                <XAxis dataKey="name" tick={{ fill: isDark ? "#a3a3a3" : "#666", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: isDark ? "#737373" : "#888", fontSize: 11 }} axisLine={false} tickLine={false} width={32} />
-                <Tooltip
-                  cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.03)" }}
-                  contentStyle={{
-                    backgroundColor: isDark ? "#171717" : "#0a0a0a",
-                    border: isDark ? "1px solid rgba(255,255,255,0.12)" : "none",
-                    borderRadius: "10px",
-                    color: "#fff",
-                    fontSize: "12px",
-                  }}
-                />
-                <Bar dataKey="total" name="Total" fill={isDark ? "#262626" : "#e5e5e5"} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="solved" name="Solved" fill={isDark ? "#ffffff" : "#0a0a0a"} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="lg:col-span-7 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6">
-          <div className="mb-4">
-            <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-black dark:text-white">
-              Phase-Wise Completion (P1 → P9)
-            </h2>
-            <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-              Ordered from Fundamentals to Exhaustive Search & Dynamic Programming
-            </p>
-          </div>
-          <div className="h-[240px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics.phaseData}>
-                <XAxis dataKey="short" tick={{ fill: isDark ? "#a3a3a3" : "#666", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: isDark ? "#737373" : "#888", fontSize: 11 }} axisLine={false} tickLine={false} width={32} />
-                <Tooltip
-                  cursor={{ fill: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.03)" }}
-                  contentStyle={{
-                    backgroundColor: isDark ? "#171717" : "#0a0a0a",
-                    border: isDark ? "1px solid rgba(255,255,255,0.12)" : "none",
-                    borderRadius: "10px",
-                    color: "#fff",
-                    fontSize: "12px",
-                  }}
-                />
-                <Bar dataKey="total" name="Total" fill={isDark ? "#262626" : "#e5e5e5"} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="solved" name="Solved" fill={isDark ? "#ffffff" : "#0a0a0a"} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* Weak Topics + Recently Solved */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-black dark:text-white inline-flex items-center gap-2">
-                <TrendingDown className="h-4 w-4" />
-                Topics Needing Practice
-              </h2>
-              <p className="text-[12px] text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Ranked by completion rate (tracks solved count, not coding proficiency).
-              </p>
-            </div>
-            <Link href="/dsa" className="text-[12.5px] font-medium text-black dark:text-white hover:underline">
-              Open Sheet →
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {analytics.weakTopics.map((t) => (
-              <div key={t.name} className="space-y-1">
-                <div className="flex items-center justify-between text-[13px]">
-                  <span className="font-medium text-neutral-900 dark:text-neutral-200">{t.name}</span>
-                  <span className="font-mono text-[11.5px] text-neutral-500 dark:text-neutral-400 tabular-nums">
-                    {t.solved}/{t.total} ({t.pct}%)
-                  </span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-neutral-100 dark:bg-white/[0.08] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-black dark:bg-white transition-all duration-500"
-                    style={{ width: `${t.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#0c0c0c] p-6">
-          <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-black dark:text-white mb-4">
-            Recently Solved
-          </h2>
-          {analytics.recentlySolved.length === 0 ? (
-            <div className="rounded-xl border border-neutral-100 dark:border-white/[0.07] bg-neutral-50 dark:bg-[#131313] p-6 text-center text-[13px] text-neutral-500 dark:text-neutral-400">
-              {user
-                ? "No solved problems yet. Check off your first problem in DSA Practice!"
-                : "Sign in to view your recent completions."}
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {analytics.recentlySolved.map((item) => (
+            <section className="dx-panel dx-activity">
+              <header>
+                <h2>Activity</h2>
+                <small>{a.activityYear} · {show(a.activityTotal)} solved this year</small>
+              </header>
+              <div className="dx-activity-body">
                 <div
-                  key={item.slug}
-                  className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-white/[0.07] bg-neutral-50/70 dark:bg-[#131313] px-3.5 py-2.5"
+                  className="dx-activity-scroll"
+                  role="region"
+                  aria-label={`${a.activityYear} problem activity calendar`}
+                  tabIndex={0}
                 >
-                  <div className="min-w-0 pr-3">
-                    <div className="text-[13px] font-medium text-black dark:text-white truncate">
-                      {item.title}
+                  <div className="dx-calendar">
+                    <span className="dx-calendar-corner" aria-hidden="true" />
+                    <div className="dx-calendar-months" aria-hidden="true">
+                      {a.activityMonths.map((month) => (
+                        <span
+                          key={month.name}
+                          style={{ gridColumn: `${month.weekIndex + 1} / span 4` }}
+                        >
+                          {month.name}
+                        </span>
+                      ))}
                     </div>
-                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400">{item.topic}</div>
+                    <div className="dx-weekday-labels" aria-hidden="true">
+                      {["", "Mon", "", "Wed", "", "Fri", ""].map((label, index) => (
+                        <span key={index}>{label}</span>
+                      ))}
+                    </div>
+                    <div className="dx-contribution-grid">
+                      {a.activityWeeks.flatMap((week, weekIndex) =>
+                        week.map((cell, dayIndex) => cell ? (
+                          <span
+                            key={cell.key}
+                            title={`${cell.key}: ${cell.count} solved`}
+                            aria-label={`${cell.key}: ${cell.count} solved`}
+                            role="img"
+                            className={`h${cell.count === 0 ? 0 : Math.min(cell.count, 4)}`}
+                          />
+                        ) : (
+                          <span
+                            key={`outside-${weekIndex}-${dayIndex}`}
+                            className="dx-contribution-empty"
+                            aria-hidden="true"
+                          />
+                        ))
+                      )}
+                    </div>
                   </div>
-                  <span className="font-mono text-[10.5px] text-neutral-400 dark:text-neutral-500 shrink-0">
-                    {new Date(item.solvedAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                    })}
-                  </span>
                 </div>
-              ))}
+                <nav className="dx-year-nav" aria-label="Activity year">
+                  {activityYearOptions.map((year) => (
+                    <button
+                      key={year}
+                      type="button"
+                      aria-pressed={a.activityYear === year}
+                      onClick={() => setActivityYear(year)}
+                    >
+                      {year}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+              <p className="dx-legend">
+                Less <span className="h0" /><span className="h1" /><span className="h2" /><span className="h3" /><span className="h4" /> More
+              </p>
+            </section>
+
+            <section className="dx-panel dx-recent">
+              <header>
+                <h2>Recently solved</h2>
+                <small>{show(`${bookmarkCount} bookmarks · ${noteCount} notes`)}</small>
+              </header>
+              <div className="dx-recent-list">
+                {a.recentlySolved.map((item, i) => {
+                  const content = (
+                    <>
+                      <span className="dx-recent-number">{String(i + 1).padStart(2, "0")}</span>
+                      <div>
+                        <strong>{item.title}</strong>
+                        <span>{item.topic} · {date(item.solvedAt)}</span>
+                      </div>
+                    </>
+                  );
+
+                  return isSafeExternalUrl(item.url) ? (
+                    <a
+                      key={item.slug}
+                      className="dx-recent-item dx-recent-link"
+                      href={item.url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${item.title} on its question site`}
+                    >
+                      {content}
+                      <ArrowUpRight className="dx-recent-link-icon" size={15} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <article key={item.slug} className="dx-recent-item">
+                      {content}
+                    </article>
+                  );
+                })}
+                {!a.recentlySolved.length && <p className="dx-empty">Nothing solved yet. Your completed problems will show up here.</p>}
+              </div>
+            </section>
+          </>
+        )}
+
+        {tab === "Progress" && (
+          <div className="dx-two">
+            <section className="dx-panel">
+              <header><h2>Phases</h2></header>
+              <div className="dx-card">{a.phaseData.map((p) => bar(p.name, p.solved, p.total, `/dsa?phase=${p.order}`))}</div>
+            </section>
+            <section className="dx-panel">
+              <header><h2>Difficulty</h2></header>
+              <div className="dx-card">{a.difficultyData.map((d) => bar(d.name, d.solved, d.total))}</div>
+              <header><h2>Needs practice</h2></header>
+              <div className="dx-card">{a.weakTopics.map((t) => bar(t.name, t.solved, t.total))}</div>
+            </section>
+          </div>
+        )}
+
+        {tab === "Goals" && (
+          <section className="dx-panel">
+            <header><h2>Daily and weekly goals</h2></header>
+            <div className="dx-card">
+              {bar("Today", a.solvedToday, dailyTarget)}
+              {bar("Last 7 days", a.solvedThisWeek, weeklyTarget)}
+              <div className="dx-form">
+                <label>Daily target<input type="number" min={1} max={50} disabled={!user} value={dailyTarget} onChange={(e) => setDailyTarget(Number(e.target.value) || 1)} /></label>
+                <label>Weekly target<input type="number" min={1} max={200} disabled={!user} value={weeklyTarget} onChange={(e) => setWeeklyTarget(Number(e.target.value) || 1)} /></label>
+                <button type="button" className="dx-pill" onClick={handleSaveGoals} disabled={!user || savingGoals}>{savingGoals ? "Saving…" : "Save goals"}</button>
+              </div>
             </div>
-          )}
-        </div>
+          </section>
+        )}
       </div>
     </div>
   );

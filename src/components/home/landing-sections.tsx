@@ -221,7 +221,7 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
   return (
     <div
       ref={containerRef}
-      className="mx-auto mt-12 sm:mt-16 w-full max-w-[940px] px-4 sm:px-8"
+      className="mx-auto mt-12 sm:mt-16 w-full max-w-235 px-4 sm:px-8"
       style={{ perspective: "1800px" }}
     >
       <motion.div
@@ -234,26 +234,26 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
         {/* MacBook Pro Space-Gray Screen Lid */}
         <motion.div
           style={{ rotateX: lidRotateX, transformOrigin: "50% 100%" }}
-          className="relative mx-auto w-full rounded-t-[20px] sm:rounded-t-[26px] border-[2px] border-[#4b4f56] bg-[#08080a] p-2 sm:p-3.5 pb-2.5 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.48)]"
+          className="relative mx-auto w-full rounded-t-[20px] sm:rounded-t-[26px] border-2 border-[#4b4f56] bg-[#08080a] p-2 sm:p-3.5 pb-2.5 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.48)]"
         >
           {/* MacBook Notch / Camera */}
           <div className="mb-2 flex justify-center">
-            <div className="flex h-3.5 w-24 items-center justify-center rounded-b-lg bg-black border border-t-0 border-white/[0.06]">
+            <div className="flex h-3.5 w-24 items-center justify-center rounded-b-lg bg-black border border-t-0 border-white/6">
               <span className="h-1.5 w-1.5 rounded-full bg-neutral-700" />
             </div>
           </div>
 
           {/* Dark-mode THEOREM DSA Master Sheet Screen */}
-          <div className="overflow-hidden rounded-[14px] sm:rounded-[18px] border border-white/[0.1] bg-[#0b0b0b] text-white">
+          <div className="overflow-hidden rounded-[14px] sm:rounded-[18px] border border-white/10 bg-[#0b0b0b] text-white">
             {/* Top App Bar */}
-            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#101010] px-4 py-2.5">
+            <div className="flex items-center justify-between border-b border-white/8 bg-[#101010] px-4 py-2.5">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                 </div>
-                <span className="h-3.5 w-[1px] bg-white/10 hidden sm:inline-block" />
+                <span className="h-3.5 w-px bg-white/10 hidden sm:inline-block" />
                 <span className="text-[11.5px] font-semibold tracking-[-0.01em] text-white">
                   THEOREM
                 </span>
@@ -262,10 +262,10 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="hidden sm:inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] text-neutral-300 tabular-nums">
+                <span className="hidden sm:inline-flex items-center rounded-full border border-white/10 bg-white/4 px-2.5 py-0.5 font-mono text-[10px] text-neutral-300 tabular-nums">
                   {stats.totalProblems} Problems · 9 Phases
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] text-neutral-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/4 px-2.5 py-0.5 text-[10px] text-neutral-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   Live
                 </span>
@@ -275,10 +275,10 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
             {/* Body: Sidebar + Dark DSA Table */}
             <div className="grid grid-cols-1 lg:grid-cols-12">
               {/* Compact Dark Sidebar */}
-              <div className="hidden lg:flex lg:col-span-3 flex-col justify-between border-r border-white/[0.07] bg-[#0e0e0e] p-4">
+              <div className="hidden lg:flex lg:col-span-3 flex-col justify-between border-r border-white/7 bg-surface-dark p-4">
                 <div className="space-y-4">
                   <div>
-                    <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-neutral-500 mb-2">
+                    <div className="text-[10px] font-medium uppercase tracking-widest text-neutral-500 mb-2">
                       Course Phases
                     </div>
                     <div className="space-y-1 text-[11.5px]">
@@ -296,7 +296,7 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                           className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${
                             ph.active
                               ? "bg-white text-black font-medium"
-                              : "text-neutral-400 hover:bg-white/[0.04]"
+                              : "text-neutral-400 hover:bg-white/4"
                           }`}
                         >
                           <span className="truncate">{ph.label}</span>
@@ -309,7 +309,7 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                   </div>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-white/[0.07]">
+                <div className="pt-4 mt-4 border-t border-white/7">
                   <div className="text-[10px] uppercase tracking-[0.08em] text-neutral-500">
                     Difficulty Scale
                   </div>
@@ -318,7 +318,7 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                     <span>★5 Hard</span>
                   </div>
                   <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-                    <div className="h-full w-[62%] rounded-full bg-gradient-to-r from-neutral-500 to-white" />
+                    <div className="h-full w-[62%] rounded-full bg-linear-to-r from-neutral-500 to-white" />
                   </div>
                 </div>
               </div>
@@ -331,17 +331,17 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                   </div>
                   <Link
                     href="/dsa"
-                    className="group inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-[10.5px] font-medium text-white hover:bg-white hover:text-black transition-colors"
+                    className="group inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10.5px] font-medium text-white hover:bg-white hover:text-black transition-colors"
                   >
                     Open Full Sheet
                     <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </Link>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#0a0a0a]">
+                <div className="overflow-x-auto rounded-xl border border-white/8 bg-ink">
                   <table className="w-full text-left border-collapse text-[12px]">
                     <thead>
-                      <tr className="border-b border-white/[0.07] bg-white/[0.02] text-[10px] font-medium uppercase tracking-[0.08em] text-neutral-500">
+                      <tr className="border-b border-white/7 bg-white/2 text-[10px] font-medium uppercase tracking-[0.08em] text-neutral-500">
                         <th className="py-2.5 pl-3 pr-2 w-8">Done</th>
                         <th className="py-2.5 px-2 w-9">#</th>
                         <th className="py-2.5 px-2">Problem Name</th>
@@ -351,18 +351,18 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                         <th className="py-2.5 pl-2 pr-3 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.05]">
+                    <tbody className="divide-y divide-white/5">
                       {stats.previewProblems.map((prob, idx) => {
                         const checked = idx < 2;
                         const level = prob.difficulty || 1;
                         return (
                           <tr
                             key={prob.sr_no}
-                            className="hover:bg-white/[0.03] transition-colors"
+                            className="hover:bg-white/3 transition-colors"
                           >
                             <td className="py-2.5 pl-3 pr-2">
                               <span
-                                className={`inline-flex h-4 w-4 items-center justify-center rounded-[4px] border ${
+                                className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border ${
                                   checked
                                     ? "border-white bg-white text-black"
                                     : "border-white/25 bg-transparent"
@@ -375,14 +375,14 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                               {prob.sr_no}
                             </td>
                             <td
-                              className={`py-2.5 px-2 font-medium truncate max-w-[180px] sm:max-w-[260px] ${
+                              className={`py-2.5 px-2 font-medium truncate max-w-45 sm:max-w-65 ${
                                 checked ? "text-neutral-500 line-through" : "text-neutral-100"
                               }`}
                             >
                               {prob.name}
                             </td>
                             <td className="py-2.5 px-2 hidden sm:table-cell text-neutral-400">
-                              <span className="rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10.5px]">
+                              <span className="rounded-md border border-white/8 bg-white/3 px-2 py-0.5 text-[10.5px]">
                                 {prob.topic}
                               </span>
                             </td>
@@ -411,7 +411,7 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
         </motion.div>
 
         {/* Space-Gray Hinge Bar */}
-        <div className="mx-auto h-2.5 w-[90%] rounded-b-sm bg-gradient-to-b from-[#2f3237] via-[#1c1e22] to-[#3f434a] border-x border-[#2c2f34]" />
+        <div className="mx-auto h-2.5 w-[90%] rounded-b-sm bg-linear-to-b from-[#2f3237] via-[#1c1e22] to-[#3f434a] border-x border-[#2c2f34]" />
 
         {/* Visible 3D MacBook Pro Space-Gray Aluminum Keyboard Deck */}
         <motion.div
@@ -420,11 +420,11 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
             opacity: deckOpacity,
             transformOrigin: "50% 0%",
           }}
-          className="relative mx-auto w-full rounded-b-[24px] border border-[#5a5e65] bg-gradient-to-b from-[#a2a6ad] via-[#8a8e95] to-[#6f737a] px-5 sm:px-12 pt-4 pb-6 shadow-[0_32px_65px_-16px_rgba(0,0,0,0.38)]"
+          className="relative mx-auto w-full rounded-b-3xl border border-[#5a5e65] bg-linear-to-b from-[#a2a6ad] via-[#8a8e95] to-[#6f737a] px-5 sm:px-12 pt-4 pb-6 shadow-[0_32px_65px_-16px_rgba(0,0,0,0.38)]"
         >
           {/* Speaker Grilles + Deep Recessed Keyboard Well */}
           <div className="grid grid-cols-12 gap-3 items-stretch">
-            <div className="hidden sm:block col-span-1 rounded-lg bg-[radial-gradient(#26282b_0.95px,transparent_0.95px)] [background-size:4px_4px] opacity-45" />
+            <div className="hidden sm:block col-span-1 rounded-lg bg-[radial-gradient(#26282b_0.95px,transparent_0.95px)] bg-size-[4px_4px] opacity-45" />
 
             <div className="col-span-12 sm:col-span-10 rounded-xl border border-black/40 bg-[#0a0a0c] p-2 sm:p-2.5 space-y-1.5 shadow-[inset_0_2px_10px_rgba(0,0,0,0.75)]">
               {KEY_ROWS.map((row, rIdx) => (
@@ -435,7 +435,7 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
                     return (
                       <div
                         key={`${rIdx}-${kIdx}`}
-                        className={`flex items-center justify-center rounded-[5px] border border-white/[0.06] bg-gradient-to-b from-[#1a1a1d] to-[#0c0c0e] text-[6.5px] sm:text-[8px] font-medium text-neutral-500 shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_1px_2px_rgba(0,0,0,0.9)] select-none ${
+                        className={`flex items-center justify-center rounded-[5px] border border-white/6 bg-linear-to-b from-[#1a1a1d] to-[#0c0c0e] text-[6.5px] sm:text-[8px] font-medium text-neutral-500 shadow-[0_1px_0_rgba(255,255,255,0.06)_inset,0_1px_2px_rgba(0,0,0,0.9)] select-none ${
                           rIdx === 0 ? "h-3.5 sm:h-4.5" : "h-5 sm:h-7"
                         } ${
                           isSpace ? "flex-[5.5]" : isWide ? "flex-[1.65]" : "flex-1"
@@ -449,11 +449,11 @@ function HeroLaptopShowcase({ stats }: { stats: LandingStats }) {
               ))}
             </div>
 
-            <div className="hidden sm:block col-span-1 rounded-lg bg-[radial-gradient(#26282b_0.95px,transparent_0.95px)] [background-size:4px_4px] opacity-45" />
+            <div className="hidden sm:block col-span-1 rounded-lg bg-[radial-gradient(#26282b_0.95px,transparent_0.95px)] bg-size-[4px_4px] opacity-45" />
           </div>
 
           {/* Force Touch Trackpad */}
-          <div className="mx-auto mt-3.5 h-14 sm:h-18 w-[34%] rounded-xl border border-black/25 bg-gradient-to-b from-[#81858c] to-[#74787f] shadow-[inset_0_1px_4px_rgba(0,0,0,0.22)]" />
+          <div className="mx-auto mt-3.5 h-14 sm:h-18 w-[34%] rounded-xl border border-black/25 bg-linear-to-b from-[#81858c] to-[#74787f] shadow-[inset_0_1px_4px_rgba(0,0,0,0.22)]" />
 
           {/* Subtle thumb notch */}
           <div className="mx-auto mt-2.5 h-1 w-20 rounded-full bg-black/25" />
@@ -499,8 +499,8 @@ function EditorialStatement() {
 
   return (
     <section className="bg-white py-24 sm:py-32">
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-        <ScrollReveal className="flex items-center justify-between border-b border-black/[0.08] pb-5 mb-14 text-[11px] font-medium uppercase tracking-[0.1em] text-neutral-500">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <ScrollReveal className="flex items-center justify-between border-b border-black/8 pb-5 mb-14 text-[11px] font-medium uppercase tracking-widest text-neutral-500">
           <span>Get the highlights</span>
           <div className="flex items-center gap-6">
             <Link
@@ -567,10 +567,10 @@ function HorizontalFourWays() {
   return (
     <section
       ref={sectionRef}
-      className="relative bg-[#050505] text-white h-[340vh] hidden md:block"
+      className="relative bg-obsidian text-white h-[340vh] hidden md:block"
     >
       <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
-        <div className="mx-auto w-full max-w-[1280px] px-8 mb-10 flex items-end justify-between">
+        <div className="mx-auto w-full max-w-7xl px-8 mb-10 flex items-end justify-between">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
               Our Platform
@@ -581,10 +581,10 @@ function HorizontalFourWays() {
             </h2>
           </div>
           <div className="flex flex-col items-end gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-500">
+            <span className="font-mono text-[11px] uppercase tracking-widest text-neutral-500">
               Scroll horizontally →
             </span>
-            <div className="h-[2px] w-40 rounded-full bg-white/15 overflow-hidden">
+            <div className="h-0.5 w-40 rounded-full bg-white/15 overflow-hidden">
               <motion.div
                 style={{ scaleX: barScale, transformOrigin: "0% 50%" }}
                 className="h-full w-full bg-white"
@@ -602,18 +602,18 @@ function HorizontalFourWays() {
             return (
               <SpotlightCard
                 key={card.index}
-                className="w-[460px] lg:w-[540px] shrink-0 rounded-[28px] border border-white/[0.12] bg-[#0e0e0e] transition-colors duration-300 hover:border-white/30"
+                className="w-115 lg:w-135 shrink-0 rounded-[28px] border border-white/12 bg-surface-dark transition-colors duration-300 hover:border-white/30"
               >
                 <Link
                   href={card.href}
-                  className="group flex h-[380px] flex-col justify-between p-9"
+                  className="group flex h-95 flex-col justify-between p-9"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.05] text-white transition-transform duration-300 group-hover:scale-105">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/12 bg-white/5 text-white transition-transform duration-300 group-hover:scale-105">
                         <Icon className="h-5 w-5" />
                       </span>
-                      <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-neutral-300">
+                      <span className="rounded-full border border-white/10 bg-white/4 px-3 py-1 text-[11px] font-medium text-neutral-300">
                         {card.tag}
                       </span>
                     </div>
@@ -629,7 +629,7 @@ function HorizontalFourWays() {
                     <p className="mt-3 text-[14.5px] leading-relaxed text-neutral-400">
                       {card.desc}
                     </p>
-                    <div className="mt-7 flex items-center justify-between pt-5 border-t border-white/[0.08]">
+                    <div className="mt-7 flex items-center justify-between pt-5 border-t border-white/8">
                       <span className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-[12.5px] font-medium text-black transition-all group-hover:bg-neutral-200">
                         {card.cta}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -652,7 +652,7 @@ function HorizontalFourWays() {
 /* Mobile fallback stack for "One platform. Four ways in." */
 function MobileFourWays() {
   return (
-    <section className="md:hidden bg-[#050505] text-white py-20 px-5 space-y-5">
+    <section className="md:hidden bg-obsidian text-white py-20 px-5 space-y-5">
       <div>
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
           Our Platform
@@ -667,7 +667,7 @@ function MobileFourWays() {
           <Link
             key={card.index}
             href={card.href}
-            className="block rounded-[24px] border border-white/[0.12] bg-[#0e0e0e] p-6"
+            className="block rounded-3xl border border-white/12 bg-surface-dark p-6"
           >
             <div className="flex items-center justify-between mb-5">
               <Icon className="h-5 w-5 text-white" />
@@ -690,8 +690,8 @@ function MobileFourWays() {
 /* -------------------------------------------------------------------------- */
 function FocusSection() {
   return (
-    <section className="bg-white dark:bg-[#050505] py-24 sm:py-28 border-t border-black/[0.06] dark:border-white/[0.08]">
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
+    <section className="bg-white dark:bg-obsidian py-24 sm:py-28 border-t border-black/6 dark:border-white/8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <ScrollReveal className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-12">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
@@ -711,7 +711,7 @@ function FocusSection() {
             <ScrollReveal key={item.index} delay={idx * 0.06}>
               <Link
                 href={item.href}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-neutral-50/70 dark:bg-[#0e0e0e] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-black dark:hover:border-white/30 hover:bg-white dark:hover:bg-[#141414]"
+                className="group flex h-full flex-col justify-between rounded-2xl border border-black/8 dark:border-white/10 bg-neutral-50/70 dark:bg-surface-dark p-6 transition-all duration-300 hover:-translate-y-1 hover:border-black dark:hover:border-white/30 hover:bg-white dark:hover:bg-[#141414]"
               >
                 <div>
                   <div className="flex items-center justify-between mb-6">
@@ -797,8 +797,8 @@ function WhyTheoremSection({ stats }: { stats: LandingStats }) {
   ];
 
   return (
-    <section ref={stripRef} className="bg-[#050505] text-white pb-28 sm:pb-36">
-      <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
+    <section ref={stripRef} className="bg-obsidian text-white pb-28 sm:pb-36">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <ScrollReveal className="lg:col-span-4 lg:sticky lg:top-24">
             <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
@@ -833,10 +833,10 @@ function WhyTheoremSection({ stats }: { stats: LandingStats }) {
                   transition={{ type: "spring", stiffness: 260, damping: 24 }}
                   onMouseEnter={() => setActiveChart(panel.id)}
                   onClick={() => setActiveChart(panel.id)}
-                  className={`text-left rounded-2xl border p-5 transition-colors duration-300 cursor-pointer flex flex-col justify-between min-h-[300px] ${
+                  className={`text-left rounded-2xl border p-5 transition-colors duration-300 cursor-pointer flex flex-col justify-between min-h-75 ${
                     isSelected
-                      ? "border-white/35 bg-[#161616] shadow-[0_20px_50px_-20px_rgba(255,255,255,0.08)]"
-                      : "border-white/[0.08] bg-[#0b0b0b] hover:opacity-100"
+                      ? "border-white/35 bg-surface-dark-elevated shadow-[0_20px_50px_-20px_rgba(255,255,255,0.08)]"
+                      : "border-white/8 bg-[#0b0b0b] hover:opacity-100"
                   }`}
                 >
                   <div>
@@ -855,7 +855,7 @@ function WhyTheoremSection({ stats }: { stats: LandingStats }) {
                       {panel.sub}
                     </p>
                   </div>
-                  <div className="mt-6 pt-4 border-t border-white/[0.06]">
+                  <div className="mt-6 pt-4 border-t border-white/6">
                     {panel.chart}
                   </div>
                 </motion.button>
@@ -873,7 +873,7 @@ function WhyTheoremSection({ stats }: { stats: LandingStats }) {
 /* -------------------------------------------------------------------------- */
 export function LandingSections({ stats }: { stats: LandingStats }) {
   return (
-    <div className="bg-white dark:bg-[#050505]">
+    <div className="bg-white dark:bg-obsidian">
       <NexoraHero />
 
       {/* 2. EDITORIAL WORD-BY-WORD REVEAL */}
@@ -884,12 +884,12 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
       <MobileFourWays />
 
       {/* 4. ARCHITECTURE BENTO WITH CENTER THEOREM EMBLEM */}
-      <section className="bg-[#050505] text-white py-24 sm:py-28">
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <ScrollReveal className="relative rounded-[28px] border border-white/[0.1] bg-[#0a0a0a] dark-grid-surface p-6 sm:p-10">
+      <section className="bg-obsidian text-white py-24 sm:py-28">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <ScrollReveal className="relative rounded-[28px] border border-white/10 bg-ink dark-grid-surface p-6 sm:p-10">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
               <div className="space-y-5 flex flex-col justify-between">
-                <SpotlightCard className="rounded-2xl border border-white/[0.08] bg-[#101010]/90 p-6">
+                <SpotlightCard className="rounded-2xl border border-white/8 bg-[#101010]/90 p-6">
                   <Layers className="h-5 w-5 text-neutral-300 mb-4" />
                   <h3 className="text-[17px] font-semibold tracking-[-0.02em]">
                     Dependency-Ordered Phases
@@ -902,7 +902,7 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
                     01
                   </div>
                 </SpotlightCard>
-                <SpotlightCard className="rounded-2xl border border-white/[0.08] bg-[#101010]/90 p-6">
+                <SpotlightCard className="rounded-2xl border border-white/8 bg-[#101010]/90 p-6">
                   <Lock className="h-5 w-5 text-neutral-300 mb-4" />
                   <h3 className="text-[17px] font-semibold tracking-[-0.02em]">
                     Private Per-User Isolation
@@ -919,7 +919,7 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
 
               <SpotlightCard
                 spotlightColor="rgba(255,255,255,0.12)"
-                className="flex flex-col items-center justify-center rounded-[24px] border border-white/[0.15] bg-gradient-to-b from-[#161616] to-[#0b0b0b] p-10 text-center min-h-[260px]"
+                className="flex flex-col items-center justify-center rounded-3xl border border-white/15 bg-linear-to-b from-surface-dark-elevated to-[#0b0b0b] p-10 text-center min-h-65"
               >
                 <motion.div
                   whileHover={{ scale: 1.06 }}
@@ -930,14 +930,14 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
                   <div className="text-[22px] font-semibold tracking-[-0.03em]">
                     THEOREM
                   </div>
-                  <div className="mt-2 max-w-[200px] text-[12px] text-neutral-500">
+                  <div className="mt-2 max-w-50 text-[12px] text-neutral-500">
                     Precision engineering platform for students who take fundamentals seriously.
                   </div>
                 </motion.div>
               </SpotlightCard>
 
               <div className="space-y-5 flex flex-col justify-between">
-                <SpotlightCard className="rounded-2xl border border-white/[0.08] bg-[#101010]/90 p-6">
+                <SpotlightCard className="rounded-2xl border border-white/8 bg-[#101010]/90 p-6">
                   <FileSpreadsheet className="h-5 w-5 text-neutral-300 mb-4" />
                   <h3 className="text-[17px] font-semibold tracking-[-0.02em]">
                     Reusable Excel Importer
@@ -950,7 +950,7 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
                     02
                   </div>
                 </SpotlightCard>
-                <SpotlightCard className="rounded-2xl border border-white/[0.08] bg-[#101010]/90 p-6">
+                <SpotlightCard className="rounded-2xl border border-white/8 bg-[#101010]/90 p-6">
                   <ShieldCheck className="h-5 w-5 text-neutral-300 mb-4" />
                   <h3 className="text-[17px] font-semibold tracking-[-0.02em]">
                     Zero Fabricated Data
@@ -970,16 +970,16 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
       </section>
 
       {/* 5. BIG TYPOGRAPHIC COUNTER BAND */}
-      <section className="bg-[#050505] text-white py-24 sm:py-32 border-t border-white/[0.06]">
-        <ScrollReveal className="mx-auto max-w-[1280px] px-5 sm:px-8 text-center">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 py-1 text-[11.5px] font-medium text-neutral-300 mb-6">
+      <section className="bg-obsidian text-white py-24 sm:py-32 border-t border-white/6">
+        <ScrollReveal className="mx-auto max-w-7xl px-5 sm:px-8 text-center">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/4 px-3.5 py-1 text-[11.5px] font-medium text-neutral-300 mb-6">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Curated & Ordered Roadmap
           </div>
           <h2 className="text-[28px] sm:text-[36px] font-medium tracking-[-0.03em] text-neutral-300">
             Every Problem. Mapped & Ordered.
           </h2>
-          <div className="my-6 text-[96px] sm:text-[152px] lg:text-[184px] font-semibold tracking-[-0.055em] leading-[0.9] bg-gradient-to-b from-white via-neutral-200 to-neutral-600 bg-clip-text text-transparent">
+          <div className="my-6 text-[96px] sm:text-[152px] lg:text-[184px] font-semibold tracking-[-0.055em] leading-[0.9] bg-linear-to-b from-white via-neutral-200 to-neutral-600 bg-clip-text text-transparent">
             <AnimatedCounter value={stats.totalProblems} duration={1300} />
           </div>
           <p className="mx-auto max-w-md text-[14px] text-neutral-400 leading-relaxed">
@@ -1006,8 +1006,8 @@ export function LandingSections({ stats }: { stats: LandingStats }) {
       <FocusSection />
 
       {/* 8. LIGHT EDITORIAL CLOSING CTA */}
-      <section className="bg-white dark:bg-[#050505] light-diagonal-surface py-28 sm:py-36">
-        <ScrollReveal className="mx-auto max-w-[1280px] px-5 sm:px-8 text-center">
+      <section className="bg-white dark:bg-obsidian light-diagonal-surface py-28 sm:py-36">
+        <ScrollReveal className="mx-auto max-w-7xl px-5 sm:px-8 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-white/15 bg-white dark:bg-white/5 px-3.5 py-1 text-[11.5px] font-medium text-neutral-600 dark:text-neutral-300 mb-6">
             <Sparkles className="h-3.5 w-3.5" />
             Ready for Placements

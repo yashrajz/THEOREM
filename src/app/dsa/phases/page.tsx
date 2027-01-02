@@ -65,7 +65,7 @@ export default async function DSAPhasesPage() {
                 </div>
               </div>
               <Link
-                href="/dsa"
+                href={`/dsa?phase=${phase.order}`}
                 className="mt-6 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-black dark:text-white hover:underline"
               >
                 Open in sheet <ArrowRight className="h-3.5 w-3.5" />

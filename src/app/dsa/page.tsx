@@ -4,10 +4,18 @@ import { getPhases, getPlatforms } from "@/lib/dsa-data";
 import { getProblems } from "@/lib/dsa-db";
 import { DSAWorkspace } from "@/components/dsa/dsa-workspace";
 
-export default async function DSAPage() {
-  const problems = await getProblems();
+export default async function DSAPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ phase?: string | string[] }>;
+}) {
+  const [problems, params] = await Promise.all([getProblems(), searchParams]);
   const phases = getPhases(problems);
   const platforms = getPlatforms(problems);
+  const requestedPhase = Array.isArray(params.phase) ? params.phase[0] : params.phase;
+  const initialPhase = phases.some((phase) => String(phase.order) === requestedPhase)
+    ? requestedPhase!
+    : "all";
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
@@ -38,7 +46,12 @@ export default async function DSAPage() {
         </div>
       </div>
 
-      <DSAWorkspace problems={problems} phases={phases} platforms={platforms} />
+      <DSAWorkspace
+        problems={problems}
+        phases={phases}
+        platforms={platforms}
+        initialPhase={initialPhase}
+      />
     </div>
   );
 }

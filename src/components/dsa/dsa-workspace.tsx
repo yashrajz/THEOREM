@@ -32,6 +32,7 @@ interface DSAWorkspaceProps {
   phases: { order: number; name: string; shortName: string; count: number; topics: string[] }[];
   platforms: { name: string; count: number }[];
   initialTopic?: string;
+  initialPhase?: string;
 }
 
 const PAGE_SIZE = 25;
@@ -41,13 +42,14 @@ export function DSAWorkspace({
   phases,
   platforms,
   initialTopic = "all",
+  initialPhase = "all",
 }: DSAWorkspaceProps) {
   const { user, isConfigured } = useAuth();
   const isAuthenticated = Boolean(user);
 
   // Filters
   const [query, setQuery] = useState("");
-  const [phaseFilter, setPhaseFilter] = useState<string>("all");
+  const [phaseFilter, setPhaseFilter] = useState<string>(initialPhase);
   const [topicFilter, setTopicFilter] = useState<string>(initialTopic);
   const [subtopicFilter, setSubtopicFilter] = useState<string>("all");
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");

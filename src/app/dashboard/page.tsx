@@ -14,31 +14,20 @@ export default function DashboardPage() {
 
   const problemMetaMap: Record<
     string,
-    { title: string; topic: string; phaseOrder: number; difficulty: number | null }
+    { title: string; topic: string; url: string | null; phaseOrder: number; difficulty: number | null }
   > = {};
   for (const p of problems) {
     problemMetaMap[p.slug] = {
       title: p.name,
       topic: p.topic,
+      url: p.url,
       phaseOrder: p.phase_order,
       difficulty: p.difficulty,
     };
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
-      <div className="mb-10">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
-          Analytics & Progress
-        </span>
-        <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
-          My Dashboard
-        </h1>
-        <p className="mt-2 max-w-2xl text-[14.5px] text-neutral-500 dark:text-neutral-400">
-          Live completion metrics, streaks, 12-week heatmap, phase progress, and daily goals.
-        </p>
-      </div>
-
+    <div className="mx-auto max-w-[1280px] px-3 sm:px-6 py-8">
       <DashboardClient
         totalProblems={problems.length}
         totalPhases={phases.length}
