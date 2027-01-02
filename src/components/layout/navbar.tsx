@@ -169,6 +169,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/15 text-black dark:text-white cursor-pointer"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>

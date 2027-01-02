@@ -16,7 +16,7 @@ export default async function AdminOverview() {
   const counts = await Promise.all(
     CARDS.map(async ([, , table, column, value]) => {
       if (!sb) return null;
-      let query = sb.from(table).select("*", { count: "exact", head: true });
+      let query = sb.from(table).select("id", { count: "exact", head: true });
       if (column) query = query.eq(column, value);
       const { count, error } = await query;
       return error ? null : count;

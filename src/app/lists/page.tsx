@@ -11,6 +11,7 @@ type List = { id: string; name: string; custom_list_problems: { problem_id: stri
 export default function ListsPage() {
   const { user } = useAuth();
   const [lists, setLists] = useState<List[]>([]);
+  const [loading, setLoading] = useState(true);
   const [solved, setSolved] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
@@ -20,7 +21,8 @@ export default function ListsPage() {
       sb.from("custom_lists").select("id, name, custom_list_problems(problem_id)").eq("user_id", user.id).order("created_at"),
       sb.from("user_progress").select("problem_id").eq("user_id", user.id).eq("is_solved", true),
     ]);
-    if (l.error) return void toast.error(l.error.message);
+    setLoading(false);
+    if (l.error) return void toast.error("Could not load your lists. Reload to try again.");
     setLists(l.data);
     setSolved(new Set(p.data?.map((r) => r.problem_id)));
   }, [user]);
@@ -33,6 +35,7 @@ export default function ListsPage() {
     if (!name.trim() || name.trim() === list.name) return;
     const { error } = await createClient()!.from("custom_lists").update({ name: name.trim() }).eq("id", list.id);
     if (error) toast.error(error.message);
+    else toast.success("List renamed");
     load();
   };
 
@@ -45,7 +48,8 @@ export default function ListsPage() {
   return (
     <div className="mx-auto max-w-[900px] space-y-4 px-5 py-12 text-black dark:text-white">
       <h1 className="text-[32px] font-semibold">My lists</h1>
-      {!lists.length && <p className="text-neutral-500">No lists yet. Add a problem to one from the <Link href="/dsa" className="underline">DSA sheet</Link>.</p>}
+      {loading && <p>Loading…</p>}
+      {!loading && !lists.length && <p className="text-neutral-500">No lists yet. Add a problem to one from the <Link href="/dsa" className="underline">DSA sheet</Link>.</p>}
       {lists.map((l) => (
         <div key={l.id} className="rounded-2xl border border-black/[0.08] dark:border-white/10 p-5 space-y-2">
           <input aria-label="List name" defaultValue={l.name} maxLength={80} onBlur={(e) => rename(l, e.target.value)} className="w-full rounded-xl border border-neutral-300 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white" />

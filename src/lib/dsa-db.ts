@@ -8,16 +8,24 @@ export async function getProblems(): Promise<DSAProblem[]> {
   const sb = await createServerSupabaseClient();
   if (!sb) return seed;
 
-  // Supabase returns at most 1000 rows per request by default; paginate beyond that.
-  const { data, error } = await sb
-    .from("problems")
-    .select("sr_no, sub_sr_no, slug, title, external_url, platform, difficulty, source_status, source_notes, source_revisit, phases(name, display_order), categories(name), subcategories(name)")
-    .eq("is_published", true)
-    .order("sr_no");
-  if (error || !data?.length) {
-    if (error) console.error("Failed to load problems:", error.message);
-    return seed;
+  const data = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await sb
+      .from("problems")
+      .select("id, sr_no, sub_sr_no, slug, title, external_url, platform, difficulty, phases(name, display_order), categories(name), subcategories(name)")
+      .eq("is_published", true)
+      .order("sr_no")
+      .order("id")
+      .range(from, from + 999);
+    if (page.error) {
+      console.error("Failed to load problems:", page.error.message);
+      if (process.env.NODE_ENV === "production") throw new Error("Could not load problems");
+      return seed;
+    }
+    data.push(...page.data);
+    if (page.data.length < 1000) break;
   }
+  if (!data.length) return seed;
 
   const bySlug = new Map(seed.map((p) => [p.slug, p]));
   const phases = getPhases();
@@ -28,6 +36,7 @@ export async function getProblems(): Promise<DSAProblem[]> {
     const phase = one(row.phases);
     const order = phase?.display_order ?? base?.phase_order ?? 0;
     return {
+      id: row.id,
       sr_no: row.sr_no,
       sub_sr_no: row.sub_sr_no,
       excel_row: base?.excel_row ?? 0,
@@ -40,9 +49,9 @@ export async function getProblems(): Promise<DSAProblem[]> {
       url: row.external_url,
       platform: row.platform,
       difficulty: row.difficulty as DSAProblem["difficulty"],
-      source_status: row.source_status,
-      source_notes: row.source_notes,
-      source_revisit: row.source_revisit,
+      source_status: null,
+      source_notes: null,
+      source_revisit: null,
     };
   });
 }

@@ -18,12 +18,14 @@ async function getRoadmaps() {
   }));
 }
 
+export const metadata = { title: "Roadmaps" };
+
 export default async function RoadmapsPage() {
   const roadmaps = await getRoadmaps();
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
       <div className="mb-12">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+        <span className="text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
           Guided Paths
         </span>
         <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
@@ -43,7 +45,7 @@ export default async function RoadmapsPage() {
           >
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 border-b border-neutral-100 dark:border-white/[0.07] pb-6">
               <div>
-                <div className="flex items-center gap-3 text-[11.5px] font-medium text-neutral-500 dark:text-neutral-400">
+                <div className="flex items-center gap-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                   <span className="font-mono">0{idx + 1}</span>
                   <span>·</span>
                   <span className="inline-flex items-center gap-1">
@@ -79,7 +81,7 @@ export default async function RoadmapsPage() {
                   className="rounded-2xl border border-neutral-100 dark:border-white/[0.08] bg-neutral-50/70 dark:bg-[#131313] p-4 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 dark:text-neutral-400 mb-2">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-2">
                       <Layers className="h-3 w-3" />
                       Stage
                     </div>
@@ -93,14 +95,14 @@ export default async function RoadmapsPage() {
                       {stage.topics.map((t) => (
                         <span
                           key={t}
-                          className="rounded-md bg-white dark:bg-white/[0.05] border border-neutral-200 dark:border-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-neutral-700 dark:text-neutral-300"
+                          className="rounded-md bg-white dark:bg-white/[0.05] border border-neutral-200 dark:border-white/[0.08] px-2 py-0.5 text-xs font-medium text-neutral-700 dark:text-neutral-300"
                         >
                           {t}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-neutral-200/70 dark:border-white/[0.07] text-[11.5px] text-neutral-600 dark:text-neutral-400">
+                  <div className="mt-4 pt-3 border-t border-neutral-200/70 dark:border-white/[0.07] text-xs text-neutral-600 dark:text-neutral-400">
                     <span className="font-semibold text-black dark:text-white">Project: </span>
                     {stage.projectSuggestion}
                   </div>

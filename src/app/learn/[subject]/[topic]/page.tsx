@@ -39,7 +39,7 @@ export default async function LessonPage({
           <ReactMarkdown>{data.content_markdown}</ReactMarkdown>
         </div>
       ) : (
-        <p className="text-neutral-500">This lesson has not been published yet.</p>
+        <p className="text-neutral-500">This lesson is coming soon.</p>
       )}
     </article>
   );

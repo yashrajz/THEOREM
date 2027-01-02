@@ -43,6 +43,9 @@ export default function LoginPage() {
         }
       }
       toast.success("Signed in successfully");
+      const next = new URLSearchParams(window.location.search).get("next");
+      // Same-origin paths only.
+      if (next && /^\/(?![\/\\])[\w\-\/]*$/.test(next)) redirectTo = next;
       router.push(redirectTo);
       router.refresh();
     } finally {
@@ -78,20 +81,22 @@ export default function LoginPage() {
 
       <form onSubmit={handleLogin} className="space-y-4">
         <div>
-          <label className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+          <label htmlFor="email" className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
             Email address
           </label>
           <input
             type="email"
+            id="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@university.edu"
-            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
+            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white"
           />
         </div>
         <div>
-          <label className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+          <label htmlFor="password" className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
             Password
           </label>
           <Link href="/forgot-password" className="float-right -mt-6 text-[12.5px] text-neutral-500 hover:underline">
@@ -99,11 +104,13 @@ export default function LoginPage() {
           </Link>
           <input
             type="password"
+            id="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
+            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white"
           />
         </div>
         <button

@@ -47,7 +47,7 @@ export async function updateSession(request: NextRequest) {
       allowed = data === true;
     }
     if (!allowed) {
-      const res = NextResponse.redirect(new URL(user ? "/" : "/login", request.url));
+      const res = NextResponse.redirect(new URL(user ? "/" : `/login?next=${encodeURIComponent(path)}`, request.url));
       supabaseResponse.cookies.getAll().forEach((c) => res.cookies.set(c));
       return res;
     }

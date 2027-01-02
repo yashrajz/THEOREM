@@ -3,6 +3,8 @@ import { ArrowUpRight, Building2, MessageSquare } from "lucide-react";
 import { CORE_SUBJECTS, HR_QUESTIONS, PLACEMENT_COMPANIES } from "@/lib/catalog-data";
 import { DifficultyStars } from "@/components/ui/difficulty-stars";
 
+export const metadata = { title: "Interview Preparation" };
+
 export default function InterviewPreparationPage() {
   const allTechnicalQuestions = CORE_SUBJECTS.flatMap((s) =>
     s.interviewQuestions.map((q) => ({ ...q, subject: s.shortTitle, subjectSlug: s.slug }))
@@ -11,7 +13,7 @@ export default function InterviewPreparationPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16 space-y-16">
       <div>
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+        <span className="text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
           Placement Readiness
         </span>
         <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
@@ -51,7 +53,7 @@ export default function InterviewPreparationPage() {
                 {company.focusAreas.map((area) => (
                   <span
                     key={area}
-                    className="rounded-full bg-neutral-100 dark:bg-white/[0.06] border border-transparent dark:border-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-neutral-700 dark:text-neutral-300"
+                    className="rounded-full bg-neutral-100 dark:bg-white/[0.06] border border-transparent dark:border-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-neutral-700 dark:text-neutral-300"
                   >
                     {area}
                   </span>
@@ -75,12 +77,7 @@ export default function InterviewPreparationPage() {
             >
               <summary className="flex cursor-pointer flex-col sm:flex-row sm:items-center justify-between gap-2 list-none">
                 <div className="flex items-center gap-3">
-                  <Link
-                    href={`/learn/${q.subjectSlug}`}
-                    className="rounded-full border border-neutral-200 dark:border-white/15 bg-neutral-50 dark:bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-black dark:text-white hover:border-black dark:hover:border-white"
-                  >
-                    {q.subject}
-                  </Link>
+                  <span className="rounded-full border border-neutral-200 dark:border-white/15 bg-neutral-50 dark:bg-white/[0.05] px-2.5 py-0.5 text-xs font-medium text-black dark:text-white hover:border-black dark:hover:border-white">{q.subject}</span>
                   <span className="text-[15px] font-semibold text-black dark:text-white">
                     {q.question}
                   </span>
@@ -95,6 +92,7 @@ export default function InterviewPreparationPage() {
                 <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
                   {q.detailedExplanation}
                 </p>
+                <Link href={`/learn/${q.subjectSlug}`} className="underline">More on {q.subject}</Link>
               </div>
             </details>
           ))}
@@ -121,7 +119,7 @@ export default function InterviewPreparationPage() {
               key={item.question}
               className="rounded-2xl border border-white/[0.1] bg-[#121212] p-6"
             >
-              <span className="rounded-full border border-white/[0.12] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-neutral-300">
+              <span className="rounded-full border border-white/[0.12] bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-neutral-300">
                 {item.framework}
               </span>
               <h3 className="mt-3 text-[16px] font-semibold text-white">

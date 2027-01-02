@@ -1,16 +1,19 @@
 import {
-  getAllProblems,
   getDifficultyBreakdown,
   getPhases,
   getTopicsWithStats,
 } from "@/lib/dsa-data";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 
-export default function DashboardPage() {
-  const problems = getAllProblems();
-  const phases = getPhases();
-  const topics = getTopicsWithStats();
-  const diff = getDifficultyBreakdown();
+import { getProblems } from "@/lib/dsa-db";
+
+export const metadata = { title: "Dashboard" };
+
+export default async function DashboardPage() {
+  const problems = await getProblems();
+  const phases = getPhases(problems);
+  const topics = getTopicsWithStats(problems);
+  const diff = getDifficultyBreakdown(problems);
 
   const problemMetaMap: Record<
     string,

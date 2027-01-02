@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useEffect, useRef, useState } from "react";
 import { X, Save, Lock, Trash2 } from "lucide-react";
 import type { DSAProblem, UserProblemNote } from "@/lib/types";
 import { DifficultyStars } from "@/components/ui/difficulty-stars";
@@ -32,6 +31,27 @@ export function ProblemNotesDrawer({
   const [content, setContent] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  const dirty =
+    problem !== null &&
+    [approach, logic, timeComplexity, spaceComplexity, mistakes, observations, content].join("\0") !==
+      [note?.approach, note?.logic, note?.time_complexity, note?.space_complexity, note?.mistakes, note?.observations, note?.content]
+        .map((v) => v || "").join("\0");
+  const close = () => {
+    if (!dirty || window.confirm("Discard unsaved changes?")) onClose();
+  };
+
+  useEffect(() => {
+    if (problem && !dialog.current?.open) dialog.current?.showModal();
+  }, [problem]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   useEffect(() => {
     setApproach(note?.approach || "");
     setLogic(note?.logic || "");
@@ -60,30 +80,22 @@ export function ProblemNotesDrawer({
     }
   };
 
+  if (!problem) return null;
+
   return (
-    <AnimatePresence>
-      {problem && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[3px]"
-          />
-          <motion.aside
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-xl bg-white dark:bg-[#0c0c0c] border-l border-black/10 dark:border-white/10 shadow-2xl flex flex-col"
-            aria-label="Private problem notes"
-          >
+        <dialog
+          ref={dialog}
+          onCancel={(e) => {
+            e.preventDefault();
+            close();
+          }}
+          className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-xl bg-white text-black dark:bg-[#0c0c0c] dark:text-white border-l border-black/10 dark:border-white/10 shadow-2xl backdrop:bg-black/55 open:flex flex-col"
+          aria-label="Private problem notes"
+        >
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-neutral-200 dark:border-white/10 px-6 py-5">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-500">
+                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.08em] text-neutral-500">
                   <span>#{problem.sr_no}</span>
                   <span>·</span>
                   <span>{problem.topic}</span>
@@ -93,13 +105,13 @@ export function ProblemNotesDrawer({
                 </h2>
                 <div className="mt-2 flex items-center gap-3">
                   <DifficultyStars level={problem.difficulty} showLabel />
-                  <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <span className="inline-flex items-center gap-1 text-xs text-neutral-500 dark:text-neutral-400">
                     <Lock className="h-3 w-3" /> Private to your account
                   </span>
                 </div>
               </div>
               <button
-                onClick={onClose}
+                onClick={close}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 dark:border-white/15 text-neutral-600 dark:text-neutral-300 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white cursor-pointer shrink-0"
                 aria-label="Close notes drawer"
               >
@@ -119,90 +131,96 @@ export function ProblemNotesDrawer({
               )}
 
               <div>
-                <label className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                <label htmlFor="note-approach" className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
                   Approach
                 </label>
                 <textarea
+                  id="note-approach"
                   value={approach}
                   onChange={(e) => setApproach(e.target.value)}
                   disabled={!isAuthenticated}
                   rows={2}
                   placeholder="High-level intuition or pattern (e.g., Two pointers, Binary Search on answer)..."
-                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
+                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                <label htmlFor="note-logic" className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
                   Logic & Key Steps
                 </label>
                 <textarea
+                  id="note-logic"
                   value={logic}
                   onChange={(e) => setLogic(e.target.value)}
                   disabled={!isAuthenticated}
                   rows={3}
                   placeholder="Outline the exact state transitions, invariants, or edge cases..."
-                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
+                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  <label htmlFor="note-timeComplexity" className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
                     Time Complexity
                   </label>
                   <input
-                    value={timeComplexity}
+                    id="note-timeComplexity"
+                  value={timeComplexity}
                     onChange={(e) => setTimeComplexity(e.target.value)}
                     disabled={!isAuthenticated}
                     placeholder="e.g. O(n log n)"
-                    className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2 text-[13px] font-mono text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03]"
+                    className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2 text-[13px] font-mono text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white disabled:bg-neutral-50 dark:disabled:bg-white/[0.03]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  <label htmlFor="note-spaceComplexity" className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
                     Space Complexity
                   </label>
                   <input
-                    value={spaceComplexity}
+                    id="note-spaceComplexity"
+                  value={spaceComplexity}
                     onChange={(e) => setSpaceComplexity(e.target.value)}
                     disabled={!isAuthenticated}
                     placeholder="e.g. O(1)"
-                    className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2 text-[13px] font-mono text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03]"
+                    className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2 text-[13px] font-mono text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white disabled:bg-neutral-50 dark:disabled:bg-white/[0.03]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                <label htmlFor="note-mistakes" className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
                   Mistakes / Edge Cases
                 </label>
                 <textarea
+                  id="note-mistakes"
                   value={mistakes}
                   onChange={(e) => setMistakes(e.target.value)}
                   disabled={!isAuthenticated}
                   rows={2}
                   placeholder="Off-by-one errors, integer overflow, empty input..."
-                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
+                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-                  Important Observations / Markdown Notes
+                <label htmlFor="note-content" className="block text-[12px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Other notes
                 </label>
                 <textarea
+                  id="note-content"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   disabled={!isAuthenticated}
                   rows={4}
-                  placeholder="Free-form markdown notes, follow-up variations, or snippets..."
-                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] font-mono text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
+                  placeholder="Free-form notes, follow-up variations, or snippets..."
+                  className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] font-mono text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white disabled:bg-neutral-50 dark:disabled:bg-white/[0.03] disabled:text-neutral-400"
                 />
               </div>
 
               {note?.updated_at && (
-                <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   Last saved: {new Date(note.updated_at).toLocaleString()}
                 </p>
               )}
@@ -213,7 +231,7 @@ export function ProblemNotesDrawer({
               {note && isAuthenticated ? (
                 <button
                   type="button"
-                  onClick={() => onDelete(problem.slug)}
+                  onClick={() => window.confirm("Delete this note?") && onDelete(problem.slug)}
                   className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200/60 dark:hover:bg-white/10 hover:text-black dark:hover:text-white cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -225,7 +243,7 @@ export function ProblemNotesDrawer({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={close}
                   className="rounded-full border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#161616] px-4 py-2 text-[12.5px] font-medium text-black dark:text-white hover:border-black dark:hover:border-white cursor-pointer"
                 >
                   Close
@@ -241,9 +259,6 @@ export function ProblemNotesDrawer({
                 </button>
               </div>
             </div>
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>
+        </dialog>
   );
 }

@@ -41,7 +41,7 @@ export default function ResetPasswordPage() {
             minLength={8}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white focus:border-black dark:focus:border-white"
           />
         </label>
         <button type="submit" disabled={loading} className="w-full rounded-full bg-black dark:bg-white py-3 text-[13.5px] font-medium text-white dark:text-black disabled:opacity-50 cursor-pointer">

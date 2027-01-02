@@ -19,7 +19,7 @@ export default async function DSAPhasesPage() {
       </Link>
 
       <div className="mb-12">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+        <span className="text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
           Ordered Course Roadmap
         </span>
         <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
@@ -40,10 +40,10 @@ export default async function DSAPhasesPage() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-neutral-500">
+                  <span className="font-mono text-xs font-medium uppercase tracking-[0.08em] text-neutral-500">
                     Phase 0{phase.order}
                   </span>
-                  <span className="rounded-full bg-neutral-100 dark:bg-white/[0.08] px-2.5 py-0.5 text-[11.5px] font-medium text-black dark:text-white tabular-nums">
+                  <span className="rounded-full bg-neutral-100 dark:bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-black dark:text-white tabular-nums">
                     {phase.count} problems
                   </span>
                 </div>
@@ -57,7 +57,7 @@ export default async function DSAPhasesPage() {
                       className="flex items-center justify-between rounded-xl border border-neutral-100 dark:border-white/[0.06] bg-neutral-50/70 dark:bg-[#141414] px-3 py-2 text-[12.5px]"
                     >
                       <span className="font-medium text-neutral-800 dark:text-neutral-200">{t.name}</span>
-                      <span className="font-mono text-[11.5px] text-neutral-500 dark:text-neutral-400 tabular-nums">
+                      <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                         {t.count}
                       </span>
                     </div>

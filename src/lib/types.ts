@@ -3,6 +3,7 @@ export type UserRole = "guest" | "user" | "admin";
 export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface DSAProblem {
+  id?: string;
   sr_no: number;
   sub_sr_no: number | null;
   excel_row: number;

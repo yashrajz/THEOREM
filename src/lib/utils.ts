@@ -90,12 +90,3 @@ export function isSafeExternalUrl(url: string | null | undefined): boolean {
     return false;
   }
 }
-
-export function formatShortDate(date: string | Date): string {
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(d);
-}

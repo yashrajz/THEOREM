@@ -4,10 +4,12 @@ import { getPhases, getPlatforms } from "@/lib/dsa-data";
 import { getProblems } from "@/lib/dsa-db";
 import { DSAWorkspace } from "@/components/dsa/dsa-workspace";
 
+export const metadata = { title: "DSA Master Sheet" };
+
 export default async function DSAPage({
   searchParams,
 }: {
-  searchParams: Promise<{ phase?: string | string[] }>;
+  searchParams: Promise<{ phase?: string | string[]; topic?: string }>;
 }) {
   const [problems, params] = await Promise.all([getProblems(), searchParams]);
   const phases = getPhases(problems);
@@ -18,10 +20,10 @@ export default async function DSAPage({
     : "all";
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-6 sm:py-10">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-5">
         <div>
-          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+          <span className="text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
             DSA Problem Bank
           </span>
           <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
@@ -51,6 +53,7 @@ export default async function DSAPage({
         phases={phases}
         platforms={platforms}
         initialPhase={initialPhase}
+        initialTopic={problems.some((p) => p.topic === params.topic) ? params.topic : "all"}
       />
     </div>
   );

@@ -6,7 +6,7 @@ import { CORE_SUBJECTS } from "@/lib/catalog-data";
 import { createClient } from "@/lib/supabase/client";
 
 const OPTIONS = CORE_SUBJECTS.flatMap((subject) => subject.topics.map((topic) => ({ subject, topic })));
-const field = "w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-[14px] text-black";
+const field = "w-full rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-[14px] text-black dark:border-white/20 dark:bg-[#0e0e0e] dark:text-white";
 
 export default function AdminContentPage() {
   const [options, setOptions] = useState(OPTIONS);
@@ -29,6 +29,7 @@ export default function AdminContentPage() {
   const [content, setContent] = useState("");
   const [published, setPublished] = useState(false);
   const [busy, setBusy] = useState(true);
+  const [dirty, setDirty] = useState(false);
   const { subject, topic } = options[index];
   const slug = `${subject.slug}-${topic.slug}`;
 
@@ -69,6 +70,7 @@ export default function AdminContentPage() {
         { onConflict: "slug" }
       );
       if (error) throw error;
+      setDirty(false);
       toast.success("Lesson saved");
     } catch (err) {
       toast.error((err as { message?: string }).message ?? "Save failed");
@@ -80,16 +82,20 @@ export default function AdminContentPage() {
   return (
     <div className="mx-auto max-w-[900px] space-y-4 px-5 py-12">
       <h1 className="text-[32px] font-semibold text-black dark:text-white">Lesson editor</h1>
-      <select aria-label="Topic" className={field} value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+      <select aria-label="Topic" className={field} value={index} onChange={(e) => {
+        if (dirty && !window.confirm("Discard unsaved changes?")) return;
+        setDirty(false);
+        setIndex(Number(e.target.value));
+      }}>
         {options.map((o, i) => (
           <option key={`${o.subject.slug}-${o.topic.slug}`} value={i}>
             {o.subject.shortTitle}: {o.topic.title}
           </option>
         ))}
       </select>
-      <textarea aria-label="Lesson in Markdown" className={`${field} min-h-[420px] font-mono`} value={content} disabled={busy} onChange={(e) => setContent(e.target.value)} />
+      <textarea aria-label="Lesson in Markdown" className={`${field} min-h-[420px] font-mono`} value={content} disabled={busy} onChange={(e) => { setContent(e.target.value); setDirty(true); }} />
       <label className="flex items-center gap-2 text-[14px] text-black dark:text-white">
-        <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> Published
+        <input type="checkbox" checked={published} onChange={(e) => { setPublished(e.target.checked); setDirty(true); }} /> Published
       </label>
       <button type="button" onClick={save} disabled={busy || !content.trim()} className="rounded-full bg-black px-6 py-2.5 text-[13px] font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black">
         Save lesson

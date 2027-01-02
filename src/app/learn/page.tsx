@@ -2,18 +2,20 @@ import Link from "next/link";
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import { CORE_SUBJECTS } from "@/lib/catalog-data";
 
+export const metadata = { title: "Learning Library" };
+
 export default function LearnPage() {
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 py-12 sm:py-16">
       <div className="mb-12">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+        <span className="text-xs font-medium uppercase tracking-[0.12em] text-neutral-500">
           Core Computer Science
         </span>
         <h1 className="mt-2 text-[36px] sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-black dark:text-white">
           Learning Library
         </h1>
         <p className="mt-3 max-w-2xl text-[14.5px] text-neutral-500 dark:text-neutral-400">
-          Structured topic outlines and frequently asked interview questions across{" "}
+          Topic outlines, with lessons and interview questions being added, across{" "}
           {CORE_SUBJECTS.length} core CSE subjects.
         </p>
       </div>
@@ -27,10 +29,10 @@ export default function LearnPage() {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+                <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
                   0{idx + 1}
                 </span>
-                <span className="rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.04] px-2.5 py-0.5 text-[10.5px] font-medium text-neutral-600 dark:text-neutral-300">
+                <span className="rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   {subject.category}
                 </span>
               </div>

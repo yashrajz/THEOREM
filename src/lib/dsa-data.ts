@@ -1,5 +1,5 @@
 import rawSeed from "@/data/dsa-seed.json";
-import type { DSAProblem, DSASeedDataset, TopicSummaryRow } from "@/lib/types";
+import type { DSAProblem, DSASeedDataset } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 
 const dataset = rawSeed as unknown as DSASeedDataset;
@@ -37,10 +37,6 @@ export function getPhases(problems = dataset.problems): {
       topics,
     };
   });
-}
-
-export function getTopicSummary(): TopicSummaryRow[] {
-  return dataset.topic_summary;
 }
 
 export function getTopicsWithStats(problems = dataset.problems): {
@@ -124,7 +120,7 @@ export function getProblemBySlug(slug: string): DSAProblem | undefined {
   return dataset.problems.find((p) => p.slug === slug);
 }
 
-export function getDifficultyBreakdown(): {
+export function getDifficultyBreakdown(problems = dataset.problems): {
   level: 1 | 2 | 3 | 4 | 5;
   label: string;
   count: number;
@@ -139,7 +135,7 @@ export function getDifficultyBreakdown(): {
   return ([1, 2, 3, 4, 5] as const).map((level) => ({
     level,
     label: labels[level],
-    count: dataset.problems.filter((p) => p.difficulty === level).length,
+    count: problems.filter((p) => p.difficulty === level).length,
   }));
 }
 

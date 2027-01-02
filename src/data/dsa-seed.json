@@ -246,9 +246,9 @@
       "url": "https://www.geeksforgeeks.org/problems/c-array-print-an-element-set-25933/1",
       "platform": "GeeksforGeeks",
       "difficulty": 1,
-      "source_status": "Not Attempted",
+      "source_status": null,
       "source_notes": null,
-      "source_revisit": "Not Attempted"
+      "source_revisit": null
     },
     {
       "sr_no": 2,
@@ -263,9 +263,9 @@
       "url": "https://www.geeksforgeeks.org/problems/find-minimum-and-maximum-element-in-an-array4428/1",
       "platform": "GeeksforGeeks",
       "difficulty": 1,
-      "source_status": "Tried (couldn't think of logic)",
+      "source_status": null,
       "source_notes": null,
-      "source_revisit": "Revisit"
+      "source_revisit": null
     },
     {
       "sr_no": 3,
@@ -280,9 +280,9 @@
       "url": "https://www.geeksforgeeks.org/problems/sum-of-array2326/1",
       "platform": "GeeksforGeeks",
       "difficulty": 1,
-      "source_status": "Logic Done (couldn't code)",
+      "source_status": null,
       "source_notes": null,
-      "source_revisit": "Can Revisit"
+      "source_revisit": null
     },
     {
       "sr_no": 4,
@@ -297,9 +297,9 @@
       "url": "https://www.geeksforgeeks.org/problems/sum-of-digits1742/1",
       "platform": "GeeksforGeeks",
       "difficulty": 1,
-      "source_status": "Code Done (but has error)",
+      "source_status": null,
       "source_notes": null,
-      "source_revisit": "No Revisit Required"
+      "source_revisit": null
     },
     {
       "sr_no": 5,
@@ -314,7 +314,7 @@
       "url": "https://www.geeksforgeeks.org/problems/check-if-an-array-is-sorted0701/1",
       "platform": "GeeksforGeeks",
       "difficulty": 1,
-      "source_status": "Done",
+      "source_status": null,
       "source_notes": null,
       "source_revisit": null
     },
@@ -331,7 +331,7 @@
       "url": "https://www.geeksforgeeks.org/problems/print-alternate-elements-of-an-array/0",
       "platform": "GeeksforGeeks",
       "difficulty": 1,
-      "source_status": "Done",
+      "source_status": null,
       "source_notes": null,
       "source_revisit": null
     },

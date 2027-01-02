@@ -21,7 +21,6 @@ export function ExcelImportManager() {
   const [result, setResult] = useState<ParsedWorkbookResult | null>(null);
   const [records, setRecords] = useState<ImportReviewRecord[]>([]);
   const [filterMode, setFilterMode] = useState<"all" | "missing_links" | "duplicates" | "invalid">("all");
-  const [ignoreLegacyStatus, setIgnoreLegacyStatus] = useState(true);
   const [parsing, setParsing] = useState(false);
   const [committing, setCommitting] = useState(false);
 
@@ -99,85 +98,38 @@ export function ExcelImportManager() {
 
     setCommitting(true);
     try {
-      const { data: batch, error: batchError } = await supabase
-        .from("import_batches")
-        .insert({
-          file_name: result.fileName,
-          uploaded_by: user.id,
-          total_detected: result.summary.totalDetected,
-          valid_count: result.summary.validCount,
-          missing_links_count: records.filter((r) => !r.url).length,
-          duplicate_count: result.summary.duplicateRecords,
-          error_count: records.filter((r) => !r.isValid).length,
-          imported_count: selected.length,
-          status: "committed",
-        })
-        .select("id")
-        .single();
-
-      if (batchError) throw batchError;
-
-      // Find a taxonomy row by its unique keys, creating it if missing.
-      const cache = new Map<string, string>();
-      const ensure = async (
-        table: "phases" | "categories" | "subcategories",
-        match: Record<string, string>,
-        extra: Record<string, unknown>
-      ) => {
-        const key = table + JSON.stringify(match);
-        const hit = cache.get(key);
-        if (hit) return hit;
-        let { data, error } = await supabase.from(table).select("id").match(match).maybeSingle();
-        if (!data && !error) {
-          ({ data, error } = await supabase.from(table).insert({ ...match, ...extra }).select("id").single());
-        }
-        if (error || !data) throw error ?? new Error(`Could not save ${table}`);
-        cache.set(key, data.id);
-        return data.id as string;
-      };
-
-      const taxonomy: Record<"phase_id" | "category_id" | "subcategory_id", string | null>[] = [];
-      for (const r of selected) {
-        const order = Number(r.phase?.match(/PHASE\s+(\d+)/i)?.[1] ?? 0);
-        const phase_id = r.phase
-          ? await ensure("phases", { name: r.phase }, { slug: slugify(r.phase), display_order: order })
-          : null;
-        const category_id = r.topic
-          ? await ensure("categories", { name: r.topic }, { slug: slugify(r.topic), phase_id })
-          : null;
-        const subcategory_id =
-          category_id && r.subtopic
-            ? await ensure("subcategories", { category_id, slug: slugify(r.subtopic) }, { name: r.subtopic })
-            : null;
-        taxonomy.push({ phase_id, category_id, subcategory_id });
-      }
-
-      const payload = selected.map((r, i) => ({
-        ...taxonomy[i],
+      const rows = selected.map((r) => ({
         sr_no: r.sr_no,
-        slug: `${slugify(r.name)}-${r.sr_no}`,
         title: r.name,
-        external_url: r.url,
+        slug: `${slugify(r.name)}-${r.sr_no}`,
+        phase: r.phase,
+        phase_order: Number(r.phase?.match(/PHASE\s+(\d+)/i)?.[1] ?? 0),
+        phase_slug: slugify(r.phase),
+        topic: r.topic,
+        topic_slug: slugify(r.topic),
+        subtopic: r.subtopic,
+        subtopic_slug: slugify(r.subtopic),
+        url: r.url || null,
         platform: r.platform || null,
         difficulty: r.difficulty,
-        has_missing_link: !r.url,
-        is_published: true,
-        source_status: ignoreLegacyStatus ? r.source_status : r.source_status,
-        source_notes: r.source_notes,
-        source_revisit: r.source_revisit,
-        import_batch_id: batch?.id || null,
       }));
-
-      // ponytail: slug is name-sr_no, so renaming or renumbering creates a new row.
-      const { error: upsertErr } = await supabase
-        .from("problems")
-        .upsert(payload, { onConflict: "slug" });
-
-      if (upsertErr) throw upsertErr;
-
-      toast.success(`Imported ${selected.length} records into Supabase successfully.`);
+      const preview = await supabase.rpc("import_problems", { rows, dry_run: true });
+      if (preview.error) throw preview.error;
+      const d = preview.data as { new: number; changed: number; unchanged: number };
+      if (!window.confirm(`${d.new} new, ${d.changed} changed, ${d.unchanged} unchanged. Import?`)) return;
+      const { error } = await supabase.rpc("import_problems", { rows, dry_run: false });
+      if (error) throw error;
+      const { error: logError } = await supabase.from("import_batches").insert({
+        file_name: result.fileName,
+        uploaded_by: user.id,
+        total_detected: result.summary.totalDetected,
+        imported_count: d.new + d.changed,
+        status: "committed",
+      });
+      if (logError) console.error(logError.message);
+      toast.success(`Imported: ${d.new} new, ${d.changed} updated.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Import commit failed");
+      toast.error((err as { message?: string }).message ?? "Import failed");
     } finally {
       setCommitting(false);
     }
@@ -186,18 +138,18 @@ export function ExcelImportManager() {
   return (
     <div className="space-y-8">
       {/* Upload Zone */}
-      <label className="group flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-neutral-300 bg-neutral-50/70 p-10 text-center transition-colors hover:border-black hover:bg-neutral-50 cursor-pointer">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black text-white mb-4">
+      <label className="group flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-neutral-300 bg-neutral-50/70 p-10 text-center transition-colors hover:border-black hover:bg-neutral-50 cursor-pointer dark:border-white/20 dark:bg-white/5">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black text-white mb-4 dark:bg-white dark:text-black">
           <Upload className="h-5 w-5" />
         </span>
-        <span className="text-[16px] font-semibold text-black">
+        <span className="text-[16px] font-semibold text-black dark:text-white">
           {parsing ? "Parsing workbook..." : "Upload DSA Excel Workbook (.xlsx)"}
         </span>
-        <span className="mt-1.5 max-w-md text-[13px] text-neutral-500">
+        <span className="mt-1.5 max-w-md text-[13px] text-neutral-500 dark:text-neutral-400">
           Automatically handles merged cells, forward-fills Topic & Subtopic, extracts
           real hyperlink targets, flags missing links, and detects duplicates.
         </span>
-        <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-black px-5 py-2 text-[12.5px] font-medium text-white">
+        <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-black px-5 py-2 text-[12.5px] font-medium text-white dark:bg-white dark:text-black">
           <FileSpreadsheet className="h-3.5 w-3.5" />
           Choose Excel File
         </span>
@@ -221,8 +173,8 @@ export function ExcelImportManager() {
               { label: "Missing Topic", val: result.summary.missingTopics },
               { label: "Missing Diff", val: result.summary.missingDifficulty },
             ].map((s) => (
-              <div key={s.label} className="rounded-xl border border-black/[0.08] bg-white p-4">
-                <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-neutral-500">
+              <div key={s.label} className="rounded-xl border border-black/[0.08] bg-white p-4 dark:bg-[#0e0e0e]">
+                <div className="text-xs font-medium uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-400">
                   {s.label}
                 </div>
                 <div className="mt-1.5 text-[24px] font-semibold tracking-[-0.03em] tabular-nums">
@@ -233,7 +185,7 @@ export function ExcelImportManager() {
           </div>
 
           {/* Controls */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-black/[0.08] bg-white p-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 rounded-2xl border border-black/[0.08] bg-white p-4 dark:bg-[#0e0e0e]">
             <div className="flex flex-wrap items-center gap-2">
               {[
                 { key: "all" as const, label: `All (${records.length})` },
@@ -257,19 +209,10 @@ export function ExcelImportManager() {
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-[12.5px] text-neutral-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={ignoreLegacyStatus}
-                  onChange={(e) => setIgnoreLegacyStatus(e.target.checked)}
-                  className="rounded border-neutral-300"
-                />
-                <span>Isolate legacy Excel status from users</span>
-              </label>
               <button
                 onClick={handleCommit}
                 disabled={committing}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2 text-[12.5px] font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2 text-[12.5px] font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer dark:bg-white dark:text-black"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {committing ? "Committing..." : `Commit ${records.filter((r) => r.selected).length} Records`}
@@ -278,11 +221,11 @@ export function ExcelImportManager() {
           </div>
 
           {/* Review Table (shows first 60 rows per filter for snappy editing) */}
-          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white">
+          <div className="overflow-hidden rounded-2xl border border-black/[0.08] bg-white dark:bg-[#0e0e0e]">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-black/[0.07] bg-neutral-50 text-[11px] font-medium uppercase tracking-[0.06em] text-neutral-500">
+                  <tr className="border-b border-black/[0.07] bg-neutral-50 text-xs font-medium uppercase tracking-[0.06em] text-neutral-500 dark:bg-white/5 dark:text-neutral-400">
                     <th className="py-3 pl-4 pr-2 w-10">Use</th>
                     <th className="py-3 px-2 w-12">#</th>
                     <th className="py-3 px-2">Problem Name</th>
@@ -313,7 +256,7 @@ export function ExcelImportManager() {
                           onChange={(e) =>
                             updateRecord(rec.id, { name: e.target.value })
                           }
-                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-black hover:border-neutral-200 focus:border-black focus:bg-white focus:outline-none"
+                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-black hover:border-neutral-200 focus:border-black focus:bg-white dark:text-white"
                         />
                       </td>
                       <td className="py-2.5 px-2 min-w-[140px]">
@@ -322,7 +265,7 @@ export function ExcelImportManager() {
                           onChange={(e) =>
                             updateRecord(rec.id, { topic: e.target.value })
                           }
-                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-neutral-700 hover:border-neutral-200 focus:border-black focus:bg-white focus:outline-none"
+                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-neutral-700 hover:border-neutral-200 focus:border-black focus:bg-white dark:text-neutral-300"
                         />
                       </td>
                       <td className="py-2.5 px-2">
@@ -333,7 +276,7 @@ export function ExcelImportManager() {
                               difficulty: (Number(e.target.value) || null) as DifficultyLevel | null,
                             })
                           }
-                          className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[12px]"
+                          className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[12px] dark:border-white/15 dark:bg-[#0e0e0e]"
                         >
                           <option value="">—</option>
                           {[1, 2, 3, 4, 5].map((d) => (
@@ -351,7 +294,7 @@ export function ExcelImportManager() {
                             updateRecord(rec.id, { url: e.target.value.trim() || null })
                           }
                           className={cn(
-                            "w-full rounded-lg border px-2 py-1 font-mono text-[11.5px] focus:border-black focus:outline-none",
+                            "w-full rounded-lg border px-2 py-1 font-mono text-xs focus:border-black",
                             !rec.url
                               ? "border-neutral-300 bg-neutral-50 placeholder:text-neutral-500"
                               : "border-transparent bg-transparent text-neutral-600 hover:border-neutral-200"
@@ -360,15 +303,15 @@ export function ExcelImportManager() {
                       </td>
                       <td className="py-2.5 pl-2 pr-4 whitespace-nowrap">
                         {rec.issues.length === 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-black">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-black dark:bg-white/10 dark:text-white">
                             <CheckCircle2 className="h-3 w-3" /> Valid
                           </span>
                         ) : rec.isDuplicate ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-800 px-2.5 py-0.5 text-[11px] font-medium text-white">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-800 px-2.5 py-0.5 text-xs font-medium text-white dark:text-black">
                             <Copy className="h-3 w-3" /> Duplicate
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 text-[11px] font-medium text-neutral-700">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 text-xs font-medium text-neutral-700 dark:border-white/20 dark:bg-[#0e0e0e] dark:text-neutral-300">
                             <AlertTriangle className="h-3 w-3" /> Missing Link
                           </span>
                         )}
@@ -379,7 +322,7 @@ export function ExcelImportManager() {
               </table>
             </div>
             {filtered.length > 60 && (
-              <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-2.5 text-[12px] text-neutral-500">
+              <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-2.5 text-[12px] text-neutral-500 dark:border-white/10 dark:bg-white/5 dark:text-neutral-400">
                 Showing first 60 of {filtered.length} matching records in preview. Filter by Missing Links or Duplicates to resolve flagged entries quickly.
               </div>
             )}

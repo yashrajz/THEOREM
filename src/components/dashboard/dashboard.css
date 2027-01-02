@@ -138,7 +138,7 @@
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.dx-tabs [aria-selected="true"] {
+.dx-tabs [aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -269,7 +269,7 @@
   border-radius: 999px;
   padding: 4px 8px;
   color: var(--mut);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -333,7 +333,7 @@
   grid-row: 1;
   column-gap: 4px;
   color: var(--mut);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dx-calendar-months span {
@@ -347,7 +347,7 @@
   grid-row: 2;
   gap: 4px;
   color: var(--mut);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .dx-weekday-labels span {
@@ -431,7 +431,7 @@
   gap: 5px;
   margin-top: 18px;
   color: var(--mut);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dx-legend span {
@@ -507,7 +507,7 @@
 
 .dx-recent-number {
   color: var(--mut);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -529,7 +529,7 @@
 .dx-recent-item div span {
   overflow: hidden;
   color: var(--mut);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

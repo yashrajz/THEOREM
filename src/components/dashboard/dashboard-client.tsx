@@ -53,6 +53,7 @@ interface DashboardProps {
 interface SolvedEntry {
   slug: string;
   solved_at: string | null;
+  is_solved: boolean;
 }
 
 function toDateKey(d: Date): string {
@@ -113,11 +114,12 @@ export function DashboardClient({
             .from("user_progress")
             .select("problem_id, is_solved, solved_at")
             .eq("user_id", user.id)
-            .eq("is_solved", true),
+            .not("solved_at", "is", null),
           sb
             .from("bookmarks")
             .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id),
+            .eq("user_id", user.id)
+            .eq("entity_type", "problem"),
           sb
             .from("user_notes")
             .select("id", { count: "exact", head: true })
@@ -140,7 +142,7 @@ export function DashboardClient({
         for (const r of progressRows || []) {
           const slug = idToSlug[r.problem_id];
           if (slug) {
-            solved.push({ slug, solved_at: r.solved_at || null });
+            solved.push({ slug, solved_at: r.solved_at || null, is_solved: r.is_solved });
           }
         }
         setSolvedEntries(solved);
@@ -188,7 +190,8 @@ export function DashboardClient({
 
   // Real derived analytics from solvedEntries
   const analytics = useMemo(() => {
-    const solvedCount = solvedEntries.length;
+    const current = solvedEntries.filter((e) => e.is_solved);
+    const solvedCount = current.length;
     const completionPct =
       totalProblems > 0 ? Math.round((solvedCount / totalProblems) * 1000) / 10 : 0;
 
@@ -199,7 +202,7 @@ export function DashboardClient({
 
     for (const entry of solvedEntries) {
       const meta = problemMetaMap[entry.slug];
-      if (meta) {
+      if (meta && entry.is_solved) {
         if (meta.difficulty) diffSolved[meta.difficulty] = (diffSolved[meta.difficulty] || 0) + 1;
         phaseSolved[meta.phaseOrder] = (phaseSolved[meta.phaseOrder] || 0) + 1;
         topicSolved[meta.topic] = (topicSolved[meta.topic] || 0) + 1;
@@ -318,7 +321,7 @@ export function DashboardClient({
       .sort((a, b) => b.latestSolvedAt - a.latestSolvedAt)
       .slice(0, 3);
 
-    const recentlySolved = [...solvedEntries]
+    const recentlySolved = [...current]
       .filter((e) => e.solved_at)
       .sort((a, b) => new Date(b.solved_at!).getTime() - new Date(a.solved_at!).getTime())
       .slice(0, 6)
@@ -387,7 +390,7 @@ export function DashboardClient({
   return (
     <div className="dx">
       <aside>
-        <h1>Welcome<br />back, <em>{name}</em></h1>
+        <h1>{user ? <>Welcome<br />back, <em>{name}</em></> : <>Your<br />dashboard</>}</h1>
         <nav aria-label="Study sections">
           {[
             { href: "/dsa", label: "DSA practice", Icon: Code2 },
@@ -406,15 +409,15 @@ export function DashboardClient({
       </aside>
 
       <div className="dx-main">
-        <div className="dx-tabs" role="tablist">
+        <div className="dx-tabs">
           {["Overview", "Progress", "Goals"].map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>
+            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>
           ))}
         </div>
 
         {!user && (
           <p className="dx-panel">
-            {isConfigured ? "Sign in to see your progress." : "Connect Supabase to save your progress."}{" "}
+            {isConfigured ? "Sign in to see your progress." : "Saving progress is not available right now."}{" "}
             <Link href="/login"><u>Sign in</u></Link>
           </p>
         )}
@@ -428,7 +431,7 @@ export function DashboardClient({
               </header>
               <div className="dx-three">
                 {a.recentTopics.map((t) => (
-                  <Link key={t.name} href="/dsa" className="dx-topic">
+                  <Link key={t.name} href={`/dsa?topic=${encodeURIComponent(t.name)}`} className="dx-topic">
                     <span className="dx-avatar">{t.name[0]}</span>
                     <ArrowUpRight className="dx-arrow" size={16} />
                     <h3>{t.name}</h3>

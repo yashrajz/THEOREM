@@ -16,6 +16,14 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [sent, setSent] = useState(false);
+
+  const resend = async () => {
+    const { error } = await createClient()!.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    if (error) toast.error(error.message);
+    else toast.success("Confirmation email sent again.");
+  };
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!configured) {
@@ -38,11 +46,21 @@ export default function SignupPage() {
         toast.error(error.message);
         return;
       }
-      toast.success("Account created! Check your email to confirm.");
+      setSent(true);
     } finally {
       setLoading(false);
     }
   };
+
+  if (sent) {
+    return (
+      <div className="mx-auto min-h-[60vh] max-w-[440px] px-5 py-24 space-y-4">
+        <h1 className="text-2xl font-semibold">Check your email</h1>
+        <p>Open the confirmation link sent to {email}.</p>
+        <button type="button" className="underline cursor-pointer" onClick={resend}>Resend email</button>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex min-h-[76vh] max-w-[440px] flex-col justify-center px-5 py-16">
@@ -72,43 +90,49 @@ export default function SignupPage() {
 
       <form onSubmit={handleSignup} className="space-y-4">
         <div>
-          <label className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+          <label htmlFor="text" className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
             Full name
           </label>
           <input
             type="text"
+            id="text"
+            autoComplete="name"
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your name"
-            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
+            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white"
           />
         </div>
         <div>
-          <label className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+          <label htmlFor="email" className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
             Email address
           </label>
           <input
             type="email"
+            id="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@university.edu"
-            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
+            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white"
           />
         </div>
         <div>
-          <label className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+          <label htmlFor="password" className="block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
             Password
           </label>
           <input
             type="password"
-            minLength={6}
+            id="password"
+            autoComplete="new-password"
+            minLength={8}
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 6 characters"
-            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
+            placeholder="At least 8 characters"
+            className="w-full rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#0e0e0e] px-4 py-2.5 text-[14px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white"
           />
         </div>
         <button

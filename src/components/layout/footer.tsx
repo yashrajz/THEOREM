@@ -12,6 +12,8 @@ const PRODUCT_LINKS = [
 ];
 
 const ACCOUNT_LINKS = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/profile", label: "Profile" },
   { href: "/login", label: "Sign in" },
@@ -46,7 +48,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-3 space-y-3">
-            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+            <div className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-400">
               Platform
             </div>
             {PRODUCT_LINKS.map((item) => (
@@ -61,7 +63,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-2 space-y-3">
-            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">
+            <div className="text-xs font-medium uppercase tracking-[0.14em] text-neutral-400">
               Account
             </div>
             {ACCOUNT_LINKS.map((item) => (
@@ -87,9 +89,9 @@ export function Footer() {
         </div>
 
         {/* Subtle divider + single copyright line */}
-        <div className="flex flex-col gap-2 border-t border-white/[0.08] py-5 text-[12px] text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-t border-white/[0.08] py-5 text-[12px] text-neutral-400 sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} THEOREM. Built for CSE Engineers.</span>
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-neutral-500">
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-neutral-400">
             DSA · Core CS · Interviews · Roadmaps
           </span>
         </div>

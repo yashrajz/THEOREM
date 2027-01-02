@@ -61,8 +61,29 @@ export function DSAWorkspace({
   // Authenticated progress & notes state (empty by default — strictly isolated per authenticated user)
   const [progressMap, setProgressMap] = useState<Record<string, UserProblemProgress>>({});
   const [notesMap, setNotesMap] = useState<Record<string, UserProblemNote>>({});
-  const [problemIdMap, setProblemIdMap] = useState<Record<string, string>>({});
+  const problemIdMap = useMemo<Record<string, string>>(
+    () => Object.fromEntries(problems.flatMap((p) => (p.id ? [[p.slug, p.id]] : []))),
+    [problems]
+  );
+  const [loadingData, setLoadingData] = useState(false);
   const [activeNoteProblem, setActiveNoteProblem] = useState<DSAProblem | null>(null);
+
+  // Keep filters in the URL so reload and sharing keep the view.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const read = (k: string, set: (v: string) => void) => { const v = q.get(k); if (v) set(v); };
+    read("q", setQuery); read("subtopic", setSubtopicFilter); read("difficulty", setDifficultyFilter);
+    read("platform", setPlatformFilter); read("status", setStatusFilter); read("sort", setSortBy);
+  }, []);
+  const synced = React.useRef(false);
+  useEffect(() => {
+    if (!synced.current) { synced.current = true; return; }
+    const q = new URLSearchParams(
+      Object.entries({ q: query, phase: phaseFilter, topic: topicFilter, subtopic: subtopicFilter, difficulty: difficultyFilter, platform: platformFilter, status: statusFilter, sort: sortBy })
+        .filter(([, v]) => v && v !== "all" && v !== "sr_asc")
+    );
+    window.history.replaceState(null, "", q.size ? `?${q}` : window.location.pathname);
+  }, [query, phaseFilter, topicFilter, subtopicFilter, difficultyFilter, platformFilter, statusFilter, sortBy]);
 
   // Hydrate authenticated user's private progress, bookmarks & notes from Supabase
   useEffect(() => {
@@ -78,32 +99,20 @@ export function DSAWorkspace({
     async function loadUserData() {
       const sb = createClient();
       if (!sb || !user) return;
-      const [
-        { data: dbProblems, error: probErr },
-        { data: progressRows },
-        { data: bookmarkRows },
-        { data: noteRows },
-      ] = await Promise.all([
-        sb.from("problems").select("id, slug"),
+      setLoadingData(true);
+      const [progress, bookmarks, notes] = await Promise.all([
         sb.from("user_progress").select("problem_id, is_solved, solved_at, revisit_status").eq("user_id", user.id),
         sb.from("bookmarks").select("entity_id").eq("user_id", user.id).eq("entity_type", "problem"),
         sb.from("user_notes").select("problem_id, approach, logic, time_complexity, space_complexity, mistakes, observations, content, updated_at").eq("user_id", user.id),
       ]);
-
-      if (probErr) {
-        console.error("Failed to load problems from Supabase:", probErr);
-        toast.error(`Database error: ${probErr.message}`);
-      }
-
       if (cancelled) return;
-
-      const slugToId: Record<string, string> = {};
-      const idToSlug: Record<string, string> = {};
-      for (const row of dbProblems || []) {
-        slugToId[row.slug] = row.id;
-        idToSlug[row.id] = row.slug;
+      setLoadingData(false);
+      if (progress.error || bookmarks.error || notes.error) {
+        toast.error("Could not load your progress. Reload to try again.");
+        return;
       }
-      setProblemIdMap(slugToId);
+      const progressRows = progress.data, bookmarkRows = bookmarks.data, noteRows = notes.data;
+      const idToSlug: Record<string, string> = Object.fromEntries(Object.entries(problemIdMap).map(([slug, id]) => [id, slug]));
 
       const nextProgress: Record<string, UserProblemProgress> = {};
       for (const row of progressRows || []) {
@@ -152,7 +161,7 @@ export function DSAWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, problemIdMap]);
 
   const availableTopics = useMemo(() => {
     const filtered =
@@ -242,7 +251,7 @@ export function DSAWorkspace({
     toast.info(
       isConfigured
         ? "Sign in to save personal progress, bookmarks, and private notes."
-        : "Connect Supabase in .env.local and sign in to persist personal progress."
+        : "Saving progress is not available right now."
     );
   };
 
@@ -253,7 +262,7 @@ export function DSAWorkspace({
     }
     const previous = progressMap[problem.slug];
     const nextSolved = !previous?.is_solved;
-    const solvedAt = nextSolved ? new Date().toISOString() : null;
+    const solvedAt = nextSolved ? new Date().toISOString() : previous?.solved_at ?? null;
 
     setProgressMap((prev) => ({
       ...prev,
@@ -267,22 +276,7 @@ export function DSAWorkspace({
     }));
 
     const supabase = createClient();
-    let problemId = problemIdMap[problem.slug];
-    if (supabase && !problemId) {
-      const { data: lookup, error: lookupErr } = await supabase
-        .from("problems")
-        .select("id")
-        .eq("slug", problem.slug)
-        .maybeSingle();
-      if (lookupErr) {
-        toast.error(`Database error: ${lookupErr.message} (run 002_grant_permissions.sql in Supabase)`);
-        return;
-      }
-      if (lookup?.id) {
-        problemId = lookup.id;
-        setProblemIdMap((prev) => ({ ...prev, [problem.slug]: lookup.id }));
-      }
-    }
+    const problemId = problemIdMap[problem.slug];
 
     if (supabase && problemId) {
       const { error } = await supabase.from("user_progress").upsert(
@@ -307,11 +301,11 @@ export function DSAWorkspace({
             is_bookmarked: false,
           },
         }));
-        toast.error(`Failed to save progress: ${error.message}`);
+        toast.error("Failed to save progress. Try again.");
         return;
       }
     } else if (!problemId) {
-      toast.info("Run supabase/seed_dsa.sql in Supabase SQL Editor to persist solved status.");
+      toast.info("This problem cannot be saved yet.");
       return;
     }
 
@@ -341,22 +335,12 @@ export function DSAWorkspace({
 
     const supabase = createClient();
     if (!supabase) return;
-    if (nextBookmarked) {
-      const { error } = await supabase.from("bookmarks").insert({
-        user_id: user.id,
-        entity_type: "problem",
-        entity_id: problem.slug,
-      });
-      if (error && error.code !== "23505") {
-        toast.error(`Bookmark failed: ${error.message}`);
-      }
-    } else {
-      await supabase
-        .from("bookmarks")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("entity_type", "problem")
-        .eq("entity_id", problem.slug);
+    const { error } = nextBookmarked
+      ? await supabase.from("bookmarks").insert({ user_id: user.id, entity_type: "problem", entity_id: problem.slug })
+      : await supabase.from("bookmarks").delete().eq("user_id", user.id).eq("entity_type", "problem").eq("entity_id", problem.slug);
+    if (error && error.code !== "23505") {
+      setProgressMap((prev) => ({ ...prev, [problem.slug]: { ...prev[problem.slug], is_bookmarked: !nextBookmarked } }));
+      toast.error("Bookmark failed. Try again.");
     }
   };
 
@@ -398,7 +382,7 @@ export function DSAWorkspace({
       { onConflict: "user_id,problem_id" }
     );
     if (error) {
-      toast.error(`Failed to save: ${error.message}`);
+      toast.error("Failed to save. Try again.");
       return;
     }
     setProgressMap((prev) => ({ ...prev, [problem.slug]: next }));
@@ -430,11 +414,11 @@ export function DSAWorkspace({
         { onConflict: "user_id,problem_id" }
       );
       if (error) {
-        toast.error(`Failed to save note: ${error.message}`);
+        toast.error("Failed to save note. Try again.");
         return;
       }
     } else if (!problemId) {
-      toast.info("Run supabase/seed_dsa.sql in Supabase SQL Editor to persist notes.");
+      toast.info("This problem cannot be saved yet.");
       return;
     }
 
@@ -460,7 +444,7 @@ export function DSAWorkspace({
         .eq("user_id", user.id)
         .eq("problem_id", problemId);
       if (error) {
-        toast.error(`Failed to delete note: ${error.message}`);
+        toast.error("Failed to delete note. Try again.");
         return;
       }
     }
@@ -495,58 +479,14 @@ export function DSAWorkspace({
 
   return (
     <div className="space-y-6">
-      {/* Student-focused Summary Header Strip (no internal link/audit leaks) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-5">
-          <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-500">
-            Total Problems
-          </div>
-          <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
-            {problems.length}
-          </div>
-          <div className="mt-0.5 text-[12px] text-neutral-500">
-            {phases.length} ordered phases
-          </div>
-        </div>
-        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-5">
-          <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-500">
-            Solved
-          </div>
-          <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
-            {isAuthenticated ? solvedCount : "—"}
-          </div>
-          <div className="mt-0.5 text-[12px] text-neutral-500">
-            {isAuthenticated ? "Personal progress" : "Sign in to track"}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-white dark:bg-[#0e0e0e] p-5">
-          <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-500">
-            Remaining
-          </div>
-          <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
-            {isAuthenticated ? Math.max(0, problems.length - solvedCount) : problems.length}
-          </div>
-          <div className="mt-0.5 text-[12px] text-neutral-500">
-            Ready to practice
-          </div>
-        </div>
-        <div className="rounded-2xl border border-black/[0.08] dark:border-white/10 bg-neutral-950 dark:bg-white text-white dark:text-black p-5">
-          <div className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-neutral-400 dark:text-neutral-500">
-            Completion
-          </div>
-          <div className="mt-2 text-[30px] font-semibold tracking-[-0.03em] tabular-nums">
-            {isAuthenticated
-              ? `${Math.round((solvedCount / Math.max(1, problems.length)) * 100)}%`
-              : "0%"}
-          </div>
-          <Link
-            href="/dashboard"
-            className="mt-0.5 inline-block text-[12px] text-neutral-400 dark:text-neutral-600 hover:text-white dark:hover:text-black underline underline-offset-2"
-          >
-            View Dashboard
-          </Link>
-        </div>
-      </div>
+      <p className="text-[13px] text-neutral-600 dark:text-neutral-400 tabular-nums" aria-live="polite">
+        {!isAuthenticated
+          ? "Sign in to track your progress."
+          : loadingData
+            ? "Loading your progress…"
+            : `${solvedCount} of ${problems.length} solved (${Math.round((solvedCount / Math.max(1, problems.length)) * 100)}%)`}{" "}
+        <Link href="/dashboard" className="underline">Dashboard</Link>
+      </p>
 
       {/* Phase Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -598,8 +538,9 @@ export function DSAWorkspace({
                 setQuery(e.target.value);
                 setPage(1);
               }}
+              aria-label="Search problems"
               placeholder="Search problem name, topic, or subtopic..."
-              className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] pl-10 pr-4 py-2.5 text-[13.5px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white focus:outline-none"
+              className="w-full rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] pl-10 pr-4 py-2.5 text-[13.5px] text-black dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:border-black dark:focus:border-white"
             />
           </div>
           <select
@@ -609,7 +550,7 @@ export function DSAWorkspace({
               setSubtopicFilter("all");
               setPage(1);
             }}
-            className="rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+            className="rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white focus:border-black dark:focus:border-white"
             aria-label="Filter by topic"
           >
             <option value="all">All Topics ({availableTopics.length})</option>
@@ -626,7 +567,7 @@ export function DSAWorkspace({
                 setSubtopicFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+              className="rounded-xl border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3.5 py-2.5 text-[13px] text-black dark:text-white focus:border-black dark:focus:border-white"
               aria-label="Filter by subtopic"
             >
               <option value="all">All Subtopics</option>
@@ -646,7 +587,7 @@ export function DSAWorkspace({
               setDifficultyFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white"
             aria-label="Filter by difficulty"
           >
             <option value="all">All Difficulty (1–5)</option>
@@ -663,7 +604,7 @@ export function DSAWorkspace({
               setPlatformFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white"
             aria-label="Filter by platform"
           >
             <option value="all">All Platforms</option>
@@ -680,7 +621,7 @@ export function DSAWorkspace({
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white"
             aria-label="Filter by status"
           >
             <option value="all">All Status</option>
@@ -693,7 +634,7 @@ export function DSAWorkspace({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white focus:outline-none"
+            className="rounded-lg border border-neutral-200 dark:border-white/12 bg-white dark:bg-[#141414] px-3 py-1.5 text-[12.5px] text-black dark:text-white focus:border-black dark:focus:border-white"
             aria-label="Sort problems"
           >
             <option value="sr_asc">Roadmap Order</option>
@@ -723,9 +664,9 @@ export function DSAWorkspace({
       {/* Problem Table */}
       <div className="overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#0c0c0c]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="dsa-table w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-black/[0.07] dark:border-white/[0.08] bg-neutral-50/70 dark:bg-[#121212] text-[11px] font-medium uppercase tracking-[0.07em] text-neutral-500 dark:text-neutral-400">
+              <tr className="border-b border-black/[0.07] dark:border-white/[0.08] bg-neutral-50/70 dark:bg-[#121212] text-xs font-medium uppercase tracking-[0.07em] text-neutral-500 dark:text-neutral-400">
                 <th className="py-3.5 pl-5 pr-3 w-14">Status</th>
                 <th className="py-3.5 px-3 w-14">#</th>
                 <th className="py-3.5 px-3">Problem</th>
@@ -789,7 +730,7 @@ export function DSAWorkspace({
                           <Check className="h-3 w-3 stroke-[3]" />
                         </motion.button>
                       </td>
-                      <td className="py-3.5 px-3 text-[12px] font-mono text-neutral-400 dark:text-neutral-500 tabular-nums">
+                      <td className="py-3.5 px-3 text-[12px] font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
                         {p.sr_no}
                       </td>
                       <td className="py-3.5 px-3">
@@ -797,7 +738,7 @@ export function DSAWorkspace({
                           <span
                             className={cn(
                               "text-[13.5px] font-medium text-black dark:text-neutral-100",
-                              isSolved && "line-through text-neutral-400 dark:text-neutral-500"
+                              isSolved && "line-through text-neutral-500 dark:text-neutral-400"
                             )}
                           >
                             {p.name}
@@ -805,14 +746,14 @@ export function DSAWorkspace({
                           {!p.url && (
                             <span
                               title="Practice link coming soon"
-                              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-neutral-600 dark:text-neutral-400"
+                              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.05] px-2 py-0.5 text-xs font-medium text-neutral-600 dark:text-neutral-400"
                             >
                               <AlertTriangle className="h-2.5 w-2.5" />
                               Soon
                             </span>
                           )}
                         </div>
-                        <div className="md:hidden mt-0.5 text-[11.5px] text-neutral-500 dark:text-neutral-400">
+                        <div className="md:hidden mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                           {p.topic} · {p.subtopic}
                         </div>
                       </td>
@@ -820,7 +761,7 @@ export function DSAWorkspace({
                         <div className="text-[12.5px] font-medium text-neutral-800 dark:text-neutral-200">
                           {p.topic}
                         </div>
-                        <div className="text-[11.5px] text-neutral-400 dark:text-neutral-500">
+                        <div className="text-xs text-neutral-500 dark:text-neutral-400">
                           {p.subtopic}
                         </div>
                       </td>
@@ -828,7 +769,7 @@ export function DSAWorkspace({
                         <DifficultyStars level={p.difficulty} />
                       </td>
                       <td className="py-3.5 px-3 hidden sm:table-cell">
-                        <span className="inline-flex items-center rounded-full border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-neutral-600 dark:text-neutral-300">
+                        <span className="inline-flex items-center rounded-full border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-neutral-600 dark:text-neutral-300">
                           {p.platform || "Concept"}
                         </span>
                       </td>
@@ -863,6 +804,7 @@ export function DSAWorkspace({
                             whileTap={{ scale: 0.84 }}
                             onClick={() => toggleBookmark(p)}
                             aria-label="Bookmark problem"
+                            aria-pressed={isBookmarked}
                             className={cn(
                               "inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer",
                               isBookmarked
@@ -896,7 +838,7 @@ export function DSAWorkspace({
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           ) : (
-                            <span className="inline-flex items-center rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.03] px-3 py-1.5 text-[11.5px] font-medium text-neutral-400 dark:text-neutral-500 cursor-not-allowed">
+                            <span className="inline-flex items-center rounded-full border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 cursor-not-allowed">
                               Pending
                             </span>
                           )}

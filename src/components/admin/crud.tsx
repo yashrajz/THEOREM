@@ -147,8 +147,8 @@ export function Crud({ title, table, label, order, slug, fixed, fields }: Sectio
         {rows.map((row) => (
           <li key={String(row.id)} className="flex items-center gap-3 px-4 py-3 text-[14px]">
             <span className="min-w-0 flex-1 truncate">{String(row[label])}</span>
-            {row.is_published === false && <span className="text-[11px] text-neutral-500">Draft</span>}
-            {row.has_missing_link === true && <span className="text-[11px] text-neutral-500">No link</span>}
+            {row.is_published === false && <span className="text-xs text-neutral-500">Draft</span>}
+            {row.has_missing_link === true && <span className="text-xs text-neutral-500">No link</span>}
             <button type="button" className="underline" onClick={() => { setEditing(row); window.scrollTo(0, 0); }}>Edit</button>
             <button type="button" className="text-red-600 underline" onClick={() => remove(row)}>Delete</button>
           </li>
